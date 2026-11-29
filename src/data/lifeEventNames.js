@@ -104,3 +104,110 @@ export const SCHEME_LIFE_EVENTS = {
 export function getSchemeLifeEvent(code) {
   return SCHEME_LIFE_EVENTS[code] || null;
 }
+
+
+/**
+ * Schemes authorized by the Ministry of Finance to be opened at BOTH
+ * Post Offices and designated PSU / private banks (at identical sovereign rates).
+ */
+export const BANK_AVAILABLE_SCHEME_CODES = new Set(['PPF', 'SSA', 'SCSS', 'KVP', 'NSC']);
+
+export function isBankAvailableScheme(code) {
+  return BANK_AVAILABLE_SCHEME_CODES.has(String(code || '').toUpperCase());
+}
+
+/**
+ * Returns the "Where to Open" channel metadata for a single scheme or policy.
+ */
+export function getSchemeWhereToOpen(schemeOrCode) {
+  const code =
+    typeof schemeOrCode === 'string'
+      ? schemeOrCode
+      : schemeOrCode?.code || '';
+  const isInsurance =
+    typeof schemeOrCode === 'object' && schemeOrCode
+      ? Boolean(schemeOrCode.is_insurance)
+      : String(code).startsWith('PLI_') || String(code).startsWith('RPLI_');
+
+  if (isInsurance) {
+    return {
+      channel: 'post_office',
+      label: 'Post Office Only',
+      shortLabel: 'Post Office Only',
+      detail:
+        'Administered under Post Office Life Insurance Rules, 2011 through Post Office counters and the official online portal.',
+    };
+  }
+
+  if (code === 'PPF' || code === 'SSA' || code === 'SCSS') {
+    return {
+      channel: 'both',
+      label: 'Post Office & Designated Banks',
+      shortLabel: 'Post Office / Bank',
+      detail:
+        'Open at any Post Office or designated PSU / private bank branch (SBI, HDFC, ICICI, Axis, PNB, BoB, Canara, etc.) at the exact same Government-notified sovereign rate.',
+    };
+  }
+
+  if (code === 'KVP' || code === 'NSC') {
+    return {
+      channel: 'both',
+      label: 'Post Office & Designated Banks',
+      shortLabel: 'Post Office / Bank',
+      detail:
+        'Open at any Post Office or authorized PSU / select private bank branches at the exact same Government-notified sovereign rate.',
+    };
+  }
+
+  return {
+    channel: 'post_office',
+    label: 'Post Office Only',
+    shortLabel: 'Post Office Only',
+    detail:
+      'Government-notified small savings account available exclusively through Post Offices (commercial banks offer their own separate FDs/RDs at bank-set rates).',
+  };
+}
+
+/**
+ * Returns the aggregated "Where to Open" channel metadata for any multi-scheme or single plan.
+ */
+export function getPlanWhereToOpen(plan) {
+  if (!plan) return getSchemeWhereToOpen('');
+  const schemes = Array.isArray(plan.schemes) ? plan.schemes : [];
+  if (schemes.length === 0) return getSchemeWhereToOpen('');
+
+  const statuses = schemes.map((s) => getSchemeWhereToOpen(s));
+  const allBoth = statuses.every((st) => st.channel === 'both');
+  const allPostOffice = statuses.every((st) => st.channel === 'post_office');
+
+  if (allBoth) {
+    return {
+      channel: 'both',
+      label: 'Post Office & Designated Banks',
+      shortLabel: 'Post Office / Bank',
+      detail:
+        'Every scheme in this plan can be opened at a Post Office or a designated PSU / private bank branch at identical Government-notified rates.',
+    };
+  }
+
+  if (allPostOffice) {
+    return {
+      channel: 'post_office',
+      label: 'Post Office Only',
+      shortLabel: 'Post Office Only',
+      detail:
+        'Uses Government-notified Post Office schemes (such as TD, RD, MIS, or PLI/RPLI) that are not offered under sovereign rules at commercial banks.',
+    };
+  }
+
+  const bankSchemes = schemes
+    .filter((s) => isBankAvailableScheme(s.code))
+    .map((s) => s.short_name || s.code);
+
+  return {
+    channel: 'mixed',
+    label: 'Post Office + Bank Option',
+    shortLabel: 'Post Office + Bank Option',
+    detail: `${bankSchemes.join(' & ')} can be opened at a Post Office or designated bank branch; the remaining leg(s) are Post Office-only sovereign schemes.`,
+  };
+}

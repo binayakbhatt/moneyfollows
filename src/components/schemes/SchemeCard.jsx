@@ -8,10 +8,11 @@ import { ArrowUpRight, ShieldCheck, AlertCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { effectiveAnnualRate } from '@/engine';
 import { formatCompactINR, formatINR, formatPercent, formatTenure } from '@/lib/formatters';
-import { getSchemeLifeEvent } from '@/data/lifeEventNames';
+import { getSchemeLifeEvent, getSchemeWhereToOpen } from '@/data/lifeEventNames';
 
 export function SchemeCard({ scheme, onSelect }) {
   const lifeEventInfo = getSchemeLifeEvent(scheme.code);
+  const whereToOpen = getSchemeWhereToOpen(scheme);
   const isInsurance = Boolean(scheme.is_insurance);
   const hasVerifiedRate = isInsurance
     ? !scheme.needs_verification && Number(scheme.bonus_per_1000_sa) > 0
@@ -60,11 +61,22 @@ export function SchemeCard({ scheme, onSelect }) {
           <h2 className="text-base font-extrabold leading-snug text-[#0B3B34]">
             {scheme.name}
           </h2>
-          {lifeEventInfo && (
-            <p className="mt-1.5 inline-flex items-center rounded-md bg-[#FEF6E4] px-2 py-0.5 text-[11px] font-bold text-[#8A5A00]">
-              Best for: {lifeEventInfo.relatableName}
-            </p>
-          )}
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {lifeEventInfo && (
+              <span className="inline-flex items-center rounded-md bg-[#FEF6E4] px-2 py-0.5 text-[11px] font-bold text-[#8A5A00]">
+                Best for: {lifeEventInfo.relatableName}
+              </span>
+            )}
+            <span
+              className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                whereToOpen.channel === 'both'
+                  ? 'bg-sky-50 text-sky-900 ring-1 ring-sky-200'
+                  : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'
+              }`}
+            >
+              Where to open: {whereToOpen.label}
+            </span>
+          </div>
           {scheme.gazette_ref && (
             <p className="mt-1 text-[11px] font-medium text-[#3D5C56]">{scheme.gazette_ref}</p>
           )}

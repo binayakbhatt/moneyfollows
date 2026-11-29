@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { buildSchemeProjectionSeries, effectiveAnnualRate, getBenchmarkProfile } from '@/engine';
+import { getSchemeWhereToOpen } from '@/data/lifeEventNames';
 import { ProjectionGraph } from '@/components/results/ProjectionGraph';
 import { formatINR, formatPercent, formatTenure } from '@/lib/formatters';
 
@@ -351,6 +352,27 @@ export function SchemeDetailModal({ scheme, settings, onClose }) {
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+
+          {/* Where to Open Channel Clarification */}
+          {whereToOpen && (
+            <div className="flex flex-wrap items-start justify-between gap-2 rounded-2xl border border-sky-200/80 bg-sky-50/60 p-4 text-xs">
+              <div className="space-y-1">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-sky-900">
+                  Where to Open This {scheme.is_insurance ? 'Policy' : 'Scheme'}
+                </p>
+                <p className="leading-relaxed text-sky-950/90">{whereToOpen.detail}</p>
+              </div>
+              <span
+                className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-extrabold ${
+                  whereToOpen.channel === 'both'
+                    ? 'bg-sky-700 text-white'
+                    : 'bg-[#0B3B34] text-[#FAF7EE]'
+                }`}
+              >
+                {whereToOpen.label}
+              </span>
             </div>
           )}
 

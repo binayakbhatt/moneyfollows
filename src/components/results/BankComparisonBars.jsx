@@ -132,7 +132,7 @@ export function BankComparisonBars({ plan }) {
             True Peer Benchmark Comparison
           </h4>
           <p className="mt-0.5 text-[11px] text-[#3D5C56]">
-            Matched to this scheme’s category, tenure, and tax rules
+            Government-backed National Small Savings (openable via Post Offices &amp; designated banks where eligible) vs. commercial bank FDs &amp; market peers
             {adjustInflation ? ` (in today’s ₹ at ${cpiRate}% CPI)` : ''}.
           </p>
         </div>

@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import { FALLBACK_CATALOG } from '@/config/fallbackCatalog';
 import { INITIAL_BLOG_POSTS, findBlogPostForPlan } from '@/data/blogPosts';
+import { getSchemeWhereToOpen, getPlanWhereToOpen } from '@/data/lifeEventNames';
 import { getYouTubeEmbedUrl } from '@/lib/youtube';
 import {
   effectiveAnnualRate,
@@ -884,5 +885,145 @@ describe('Category-Matched Smart Benchmarks, Tax Slabs & Inflation Check', () =>
     expect(res.topPlan.smartBenchmarks).toBeDefined();
     expect(res.topPlan.smartBenchmarks.exceedsDicgcLimit).toBe(true);
     expect(res.topPlan.smartBenchmarks.primary.value).toBeGreaterThan(1000000);
+  });
+});
+
+describe('Where to Open Channel Classification & Unbiased Copy', () => {
+  it('classifies PPF, SSA, SCSS, KVP, NSC as Post Office & Designated Banks and TD/RD/MIS/PLI as Post Office Only', () => {
+    for (const code of ['PPF', 'SSA', 'SCSS', 'KVP', 'NSC']) {
+      expect(getSchemeWhereToOpen(code).channel).toBe('both');
+      expect(getSchemeWhereToOpen(code).label).toBe('Post Office & Designated Banks');
+    }
+    for (const code of ['POTD_5YR', 'PORD_5YR', 'POMIS', 'POSA', 'PLI_SANTOSH', 'RPLI_GRAM_SANTOSH']) {
+      expect(getSchemeWhereToOpen(code).channel).toBe('post_office');
+      expect(getSchemeWhereToOpen(code).label).toBe('Post Office Only');
+    }
+  });
+
+  it('aggregates multi-scheme plans accurately into both, mixed, or post_office', () => {
+    expect(getPlanWhereToOpen({ schemes: [{ code: 'PPF' }, { code: 'NSC' }] }).channel).toBe('both');
+    expect(getPlanWhereToOpen({ schemes: [{ code: 'SCSS' }, { code: 'POMIS' }] }).channel).toBe('mixed');
+    expect(getPlanWhereToOpen({ schemes: [{ code: 'POTD_5YR' }, { code: 'PORD_5YR' }] }).channel).toBe(
+      'post_office'
+    );
+  });
+
+  it('mentions Designated Bank in requirements for standalone PPF and SCSS plans', () => {
+    const res = evaluatePlanner(
+      {
+        mode: 'lump_sum',
+        amount: 150000,
+        horizonYears: 15,
+        age: 62,
+        profileId: 'prof_retired',
+        goal: 'highest_return',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    const scssPlan = res.allPlans.find((p) => p.id === 'single_sch_scss');
+    expect(scssPlan).toBeDefined();
+    expect(scssPlan.requirements.join(' ')).toContain('Designated Bank');
+    expect(scssPlan.howToSteps.join(' ')).toContain('designated bank');
+  });
+});
+
+describe('CBS Manual 2026 Statutory Strategy Redesigns', () => {
+  it('applies Age-60 Statutory Waterfall (SCSS ₹30L -> MIS ₹9L -> 5-Yr TD) in Salaried Retirement Bridge', () => {
+    const res = evaluatePlanner(
+      {
+        mode: 'monthly',
+        amount: 12500,
+        horizonYears: 25,
+        age: 35,
+        profileId: 'prof_grad',
+        goal: 'retirement_pension',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    const bridge = res.allPlans.find((p) => p.id.startsWith('retirement_bridge_'));
+    expect(bridge).toBeDefined();
+    expect(bridge.finalMaturityValue).toBeGreaterThan(3900000);
+    expect(bridge.retirementWaterfall.scssDeploy).toBe(3000000);
+    expect(bridge.retirementWaterfall.misDeploy).toBe(900000);
+    expect(bridge.retirementWaterfall.tdDeploy).toBeGreaterThan(0);
+    const expectedScssMo = (3000000 * 0.082) / 12;
+    const expectedMisMo = (900000 * 0.074) / 12;
+    expect(bridge.retirementWaterfall.scssMonthlyEq).toBeCloseTo(expectedScssMo, 1);
+    expect(bridge.retirementWaterfall.misMonthlyEq).toBeCloseTo(expectedMisMo, 1);
+  });
+
+  it('caps SSA deposits at 15 years (180 months) inside Child Education Vault while compounding to 21 years', () => {
+    const res = evaluatePlanner(
+      {
+        mode: 'monthly',
+        amount: 35000,
+        horizonYears: 21,
+        age: 35,
+        profileId: 'prof_grad',
+        goal: 'child_milestone',
+        childType: 'girl_under_10',
+        childAge: 3,
+      },
+      FALLBACK_CATALOG
+    );
+    const childStack = res.allPlans.find((p) => p.id.startsWith('child_stack_'));
+    expect(childStack).toBeDefined();
+    expect(childStack.totalInvested).toBe(7020000);
+  });
+
+  it('shows PPF Tax-Free Pension only in monthly mode and deploys 100% of ₹90L in Couple Pension Shield', () => {
+    const lumpRes = evaluatePlanner(
+      {
+        mode: 'lump_sum',
+        amount: 500000,
+        horizonYears: 20,
+        age: 35,
+        profileId: 'prof_grad',
+        goal: 'highest_return',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    expect(lumpRes.allPlans.some((p) => p.id === 'strat_ppf_taxfree_pension')).toBe(false);
+
+    const coupleRes = evaluatePlanner(
+      {
+        mode: 'lump_sum',
+        amount: 9000000,
+        horizonYears: 5,
+        age: 62,
+        profileId: 'prof_retired',
+        goal: 'monthly_income',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    const vault = coupleRes.allPlans.find((p) => p.id === 'strat_couple_pension_vault');
+    expect(vault).toBeDefined();
+    expect(vault.totalInvested).toBe(9000000);
+    expect(vault.allocation).toHaveLength(3);
+    expect(vault.requirements.join(' ')).toContain('High-Risk KYC');
+  });
+
+  it('floors Rolling 12-Month TD monthly slices to ₹100 multiples and enforces High-Risk KYC > ₹10L', () => {
+    const res = evaluatePlanner(
+      {
+        mode: 'lump_sum',
+        amount: 1205000,
+        horizonYears: 5,
+        age: 40,
+        profileId: 'prof_grad',
+        goal: 'monthly_income',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    const rolling = res.allPlans.find((p) => p.id.startsWith('rolling_'));
+    expect(rolling).toBeDefined();
+    expect(rolling.totalInvested).toBe(1204800);
+    expect(rolling.requirements.join(' ')).toContain('High-Risk KYC');
+    expect(rolling.requirements.join(' ')).toContain("Joint 'B'");
   });
 });

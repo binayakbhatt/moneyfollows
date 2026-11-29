@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { formatINR, formatPercent } from '@/lib/formatters';
 import { trackEvent } from '@/lib/analytics';
 import { cn } from '@/lib/utils';
+import { getPlanWhereToOpen } from '@/data/lifeEventNames';
 import { PlanDetailBody } from './PlanDetailBody';
 
 function formatHorizonHeader(months) {
@@ -18,6 +19,7 @@ function formatHorizonHeader(months) {
 
 export function PlanAccordionItem({ plan }) {
   const [open, setOpen] = useState(false);
+  const whereToOpen = getPlanWhereToOpen(plan);
   const panelId = `plan-panel-${plan.id}`;
 
   const toggle = () => {
@@ -52,6 +54,12 @@ export function PlanAccordionItem({ plan }) {
             </span>
             <Badge variant="slate" className="text-[11px]">
               {plan.planType}
+            </Badge>
+            <Badge
+              variant={whereToOpen.channel === 'both' ? 'blue' : 'slate'}
+              className="text-[10px] font-bold"
+            >
+              {whereToOpen.shortLabel}
             </Badge>
             <Badge variant="emerald" className="text-[11px] font-extrabold">
               {plan.isStandaloneInsurance && plan.insuranceDetails?.bonusPer1000

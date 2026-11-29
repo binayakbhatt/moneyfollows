@@ -21,8 +21,15 @@ function attachBench(plan, benchmarkInput, settings) {
   const smartBenchmarks = computeSmartBenchmarks(plan, benchmarkInput, settings);
   const deltaVsBankFd = plan.finalMaturityValue - bench.bankFdValue;
   const deltaVsBankSavings = plan.finalMaturityValue - bench.bankSavingsValue;
+  const finalReqs = Array.isArray(plan.requirements) ? [...plan.requirements] : [];
+  if ((plan.totalInvested || 0) > 1000000 && !finalReqs.some((r) => r.includes('High-Risk KYC'))) {
+    finalReqs.push(
+      'High-Risk KYC (> ₹10,00,000): Proof of Source of Funds (Bank/PO statement, last 3 yrs ITR, Sale/Gift Deed) mandatory; Re-KYC every 2 years (CBS Manual 2026)'
+    );
+  }
   return {
     ...plan,
+    requirements: finalReqs,
     projectionInput: {
       mode: benchmarkInput.mode,
       pattern: benchmarkInput.pattern || benchmarkInput.mode,
@@ -167,7 +174,7 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
             `From Month 13, reinvest each matured TD + interest + fresh ₹${amount.toLocaleString('en-IN')} (rounded to ₹100) into a new 1-Year TD.`,
           ],
           requirements: [
-            'Active Post Office Savings Account (POSB / POSA) with e-banking recommended for easy monthly reinvestment',
+            'Active Single or Joint \'B\' Post Office Savings Account (Joint \'A\' is not eligible for DOP Internet/Mobile Banking under CBS Manual 2026)',
             'KYC documents (Aadhaar, PAN) and Nominee details',
             'Minimum ₹1,000 per deposit, in multiples of ₹100 (leftover ₹0–₹99 rolls over in POSB)',
           ],
@@ -223,16 +230,16 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
               { stage: `Year ${horizonYears}`, title: 'Full Corpus Intact', detail: 'Stop rolling whenever you need the money and collect each maturing certificate.' },
             ],
             howToSteps: [
-              `Open a 5-Year NSC of ₹${annualAmt.toLocaleString('en-IN')} once every year for 5 consecutive years (Years 1–5).`,
-              `From Year 6 onward, your oldest NSC matures at ₹${Math.round(singleMat).toLocaleString('en-IN')} into your POSB account.`,
+              `Open a 5-Year NSC of ₹${annualAmt.toLocaleString('en-IN')} once every year for 5 consecutive years (at a Post Office or authorized bank branch).`,
+              `From Year 6 onward, your oldest NSC matures at ₹${Math.round(singleMat).toLocaleString('en-IN')} into your linked savings account (POSB or Bank).`,
               `Reinvest ₹${annualAmt.toLocaleString('en-IN')} into a fresh 5-Year NSC (claiming Section 80C under Old Tax Regime without fresh salary) and keep ~₹${Math.round(yearlyCashSurplus).toLocaleString('en-IN')} cash profit every year.`,
             ],
             steps: [
-              `Open a 5-Year NSC of ₹${annualAmt.toLocaleString('en-IN')} once a year for 5 years.`,
+              `Open a 5-Year NSC of ₹${annualAmt.toLocaleString('en-IN')} once a year for 5 years (Post Office or authorized bank).`,
               `From Year 6, roll ₹${annualAmt.toLocaleString('en-IN')} into a new NSC and keep ~₹${Math.round(yearlyCashSurplus).toLocaleString('en-IN')} profit every year.`,
             ],
             requirements: [
-              'Active Post Office Savings Account (POSB / POSA)',
+              'Active Savings Account (Post Office POSB or Designated Bank branch)',
               'KYC documents (Aadhaar, PAN) and Nominee details',
               'Note: NSC has no routine premature withdrawal (can be pledged as bank loan collateral under Form-3)',
             ],
@@ -381,9 +388,9 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
     }
   }
 
-  // PPF Post-15-Year Tax-Free Pension Extension (Horizon >= 15 yrs)
-  if (ppf && horizonYears >= 15) {
-    const monthlySlice = mode === 'monthly' ? Math.min(12500, amount) : Math.min(150000, amount) / 12;
+  // PPF Post-15-Year Tax-Free Pension Extension (Monthly mode only; lump-sum users use 5-Yr TD -> PPF Feeder)
+  if (mode === 'monthly' && ppf && horizonYears >= 15) {
+    const monthlySlice = Math.min(12500, amount);
     const ppf15 = recurringMaturity(monthlySlice, ppf, 180, 180);
     const annualTaxFreeInterest = ppf15.maturityValue * (ppf.nominal_rate / 100);
     const extraYears = Math.max(0, horizonYears - 15);
@@ -423,7 +430,7 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
           ],
           howToSteps: [
             `Open a Public Provident Fund (PPF) account and deposit ₹${Math.round(monthlySlice * 12).toLocaleString('en-IN')}/year (best deposited between April 1 and April 5) for 15 years to build ~₹${Math.round(ppf15.maturityValue).toLocaleString('en-IN')}.`,
-            'At Year 15, extend the PPF in 5-year blocks without adding any new money.',
+            'At Year 15, leave the account open to auto-extend in 5-year blocks without adding new money (no Form H needed; Form H within 1 year of maturity is required only if you want to keep depositing).',
             `Withdraw up to ~₹${Math.round(annualTaxFreeInterest).toLocaleString('en-IN')} once every financial year into your POSB/bank account completely tax-free while keeping your corpus intact.`,
           ],
           steps: [
@@ -443,14 +450,14 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
     );
   }
 
-  // Zero-TDS Senior Sweet Spot (SCSS ₹12.15L + MIS ₹9L + Overflow)
+  // Zero-TDS Senior Sweet Spot (SCSS ₹12.15L + MIS ₹9L + Uncapped 5-Yr TD Overflow)
   if (mode === 'lump_sum' && Number(age) >= 60 && scss && mis && amount >= 1215000 && horizonYears >= 5) {
-    const scssAmt = 1215000;
-    const remaining = amount - scssAmt;
-    const misAmt = Math.min(900000, remaining);
+    const scssAmt = 1215000; // ₹12.15L × 8.20% = ₹99,630/yr < ₹1,00,000 senior TDS threshold (Sec 393(1) / 194A)
+    const remaining = Math.max(0, amount - scssAmt);
+    const misAmt = Math.floor(Math.min(900000, remaining) / 1000) * 1000;
     const overflowAmt = Math.max(0, remaining - misAmt);
-    const thirdScheme = td5 || ppf;
-    const thirdAmt = thirdScheme ? (thirdScheme.is_annual_cap ? Math.min(150000, overflowAmt) : overflowAmt) : 0;
+    const thirdScheme = td5 || nsc || kvp; // Strictly uncapped so zero corpus is dropped
+    const thirdAmt = thirdScheme && overflowAmt >= 1000 ? Math.floor(overflowAmt / 100) * 100 : 0;
 
     const rScss = lumpSumMaturity(scssAmt, scss, 60);
     const rMis = misAmt >= 1000 ? lumpSumMaturity(misAmt, mis, 60) : { totalInvested: 0, maturityValue: 0, monthlyPayout: 0 };
@@ -508,7 +515,7 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
           ],
           requirements: [
             'Age 60+ (or eligible early-retirement / defence category for SCSS)',
-            'Active Post Office Savings Account (POSB / POSA)',
+            'SCSS can be opened at a Post Office or designated bank; MIS requires a Post Office Savings Account (POSB / POSA)',
             'KYC documents (Aadhaar, PAN) and Nominee details',
           ],
           childRule: 'NONE',
@@ -519,16 +526,25 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
     );
   }
 
-  // Couple's ₹75L Sovereign Pension Vault (Dual SCSS + Joint MIS)
+  // Couple's ₹75L+ Sovereign Pension Vault (2 Separate SCSS up to ₹60L + Joint MIS up to ₹15L + Uncapped 5-Yr TD Overflow)
   if (mode === 'lump_sum' && Number(age) >= 60 && scss && mis && amount > 3000000 && horizonYears >= 5) {
-    const dualScssAmt = Math.min(6000000, amount);
-    const jointMisAmt = Math.min(1500000, Math.max(0, amount - dualScssAmt));
+    const dualScssAmt = Math.floor(Math.min(6000000, amount) / 1000) * 1000;
+    const remAfterScss = Math.max(0, amount - dualScssAmt);
+    const jointMisAmt = remAfterScss >= 1000 ? Math.floor(Math.min(1500000, remAfterScss) / 1000) * 1000 : 0;
+    const overflowAmt = Math.max(0, remAfterScss - jointMisAmt);
+    const overflowScheme = td5 || nsc || kvp;
+    const overflowDeploy = overflowScheme && overflowAmt >= 1000 ? Math.floor(overflowAmt / 100) * 100 : 0;
+
     const rScss = lumpSumMaturity(dualScssAmt, scss, 60);
     const rMis = jointMisAmt >= 1000 ? lumpSumMaturity(jointMisAmt, mis, 60) : { totalInvested: 0, maturityValue: 0, monthlyPayout: 0 };
-    const totalInv = rScss.totalInvested + rMis.totalInvested;
-    const finalVal = rScss.maturityValue + rMis.maturityValue;
-    const monthlyCash = (rScss.monthlyPayout || 0) + (rMis.monthlyPayout || 0);
+    const rOverflow = overflowDeploy >= 1000 ? lumpSumMaturity(overflowDeploy, overflowScheme, 60) : { totalInvested: 0, maturityValue: 0, monthlyPayout: 0 };
+
+    const totalInv = rScss.totalInvested + rMis.totalInvested + rOverflow.totalInvested;
+    const finalVal = rScss.maturityValue + rMis.maturityValue + rOverflow.maturityValue;
+    const monthlyCash = (rScss.monthlyPayout || 0) + (rMis.monthlyPayout || 0) + (rOverflow.monthlyPayout || 0);
     const eff = totalInv > 0 ? (Math.pow(finalVal / totalInv, 1 / 5) - 1) * 100 : 0;
+
+    const vaultSchemes = [scss, mis, ...(overflowDeploy >= 1000 ? [overflowScheme] : [])];
 
     plans.push(
       attachBench(
@@ -537,8 +553,8 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
           planType: 'Couple Strategy',
           title: 'Retired Parents’ ₹75L Pension Shield (Dual SCSS + Joint MIS)',
           lifeEvent: 'Retired Couple Monthly & Quarterly Pension',
-          schemeIds: [scss.id, mis.id],
-          schemes: [scss, mis],
+          schemeIds: vaultSchemes.map((s) => s.id),
+          schemes: vaultSchemes,
           category: 'Income',
           horizonMonths: 60,
           lockInMonths: 60,
@@ -549,8 +565,9 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
           monthlyPayout: monthlyCash,
           monthlyPayoutPerRupee: totalInv > 0 ? monthlyCash / totalInv : 0,
           allocation: [
-            { schemeName: '2 × SCSS (Both Spouses, up to ₹30L each)', amount: dualScssAmt, sharePct: (dualScssAmt / totalInv) * 100 },
-            ...(jointMisAmt >= 1000 ? [{ schemeName: 'Joint MIS (up to ₹15L)', amount: jointMisAmt, sharePct: (jointMisAmt / totalInv) * 100 }] : []),
+            { schemeName: '2 Separate SCSS Accounts (1st Holder Each, up to ₹30L each)', amount: dualScssAmt, sharePct: (dualScssAmt / totalInv) * 100 },
+            ...(jointMisAmt >= 1000 ? [{ schemeName: 'Joint MIS (up to ₹15L; ₹7.5L per spouse cap)', amount: jointMisAmt, sharePct: (jointMisAmt / totalInv) * 100 }] : []),
+            ...(overflowDeploy >= 1000 ? [{ schemeName: `${overflowScheme.short_name} (Surplus > ₹75L, Uncapped)`, amount: overflowDeploy, sharePct: (overflowDeploy / totalInv) * 100 }] : []),
           ],
           hasLifeCover: false,
           hasIllustrativeBonus: false,
@@ -627,16 +644,16 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
               { stage: 'Zero Penalty', title: 'Exact Match', detail: 'No premature withdrawal needed because each maturity matches a college year.' },
             ],
             howToSteps: [
-              `Open one 5-Year NSC of ₹${annualAmt.toLocaleString('en-IN')} once a year for 4 consecutive years (for example, Classes 7 to 10).`,
-              `Link maturity credit to your POSB account; interest compounds annually at ${nsc.nominal_rate}% p.a.`,
+              `Open one 5-Year NSC of ₹${annualAmt.toLocaleString('en-IN')} once a year for 4 consecutive years (Classes 7 to 10) at a Post Office or authorized bank branch.`,
+              `Link maturity credit to your savings account (POSB or Bank); interest compounds annually at ${nsc.nominal_rate}% p.a.`,
               `From Year 5 to Year 8, one NSC matures every year at ₹${Math.round(singleMat).toLocaleString('en-IN')}—paying College Years 1, 2, 3, and 4 automatically with zero penalty.`,
             ],
             steps: [
-              `Open one 5-Year NSC of ₹${annualAmt.toLocaleString('en-IN')} per year for 4 years.`,
+              `Open one 5-Year NSC of ₹${annualAmt.toLocaleString('en-IN')} per year for 4 years (Post Office or authorized bank).`,
               `Collect ₹${Math.round(singleMat).toLocaleString('en-IN')} every year from Year 5 to Year 8 for college fees.`,
             ],
             requirements: [
-              'Active Post Office Savings Account (POSB / POSA)',
+              'Active Savings Account (Post Office POSB or Designated Bank branch)',
               'KYC documents (Aadhaar, PAN) and Nominee details',
               'Note: NSC has no routine premature exit (matches fixed annual tuition dates cleanly)',
             ],
@@ -684,16 +701,16 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
             { stage: '~9.5 Years', title: 'Money Doubles', detail: 'Leave untouched to double your deposit at the notified KVP rate.' },
           ],
           howToSteps: [
-            `Split ₹${amount.toLocaleString('en-IN')} into 3 equal Kisan Vikas Patra (KVP) deposits of ~₹${Math.floor(amount / 3 / 100) * 100} each.`,
+            `Split ₹${amount.toLocaleString('en-IN')} into 3 equal Kisan Vikas Patra (KVP) deposits of ~₹${Math.floor(amount / 3 / 100) * 100} each (at a Post Office or authorized bank branch).`,
             'Open Deposit #1 today, Deposit #2 after 10 months, and Deposit #3 after 20 months.',
-            'Each KVP doubles in 115 months (~9.5 years) into your POSB account—while one deposit crosses the 2.5-year early-exit / loan-pledge gate every 10 months.',
+            'Each KVP doubles in 115 months (~9.5 years) into your linked savings account (POSB or Bank)—while one deposit crosses the 2.5-year early-exit / loan-pledge gate every 10 months.',
           ],
           steps: [
-            `Split ₹${amount.toLocaleString('en-IN')} into 3 equal KVPs spaced 10 months apart.`,
+            `Split ₹${amount.toLocaleString('en-IN')} into 3 equal KVPs spaced 10 months apart (Post Office or authorized bank).`,
             'Hold to double your money in ~9.5 years, or pledge/encash a single tranche after 2.5 years if needed.',
           ],
           requirements: [
-            'Active Post Office Savings Account (POSB / POSA)',
+            'Active Savings Account (Post Office POSB or Designated Bank branch)',
             'KYC documents (Aadhaar, PAN) and Nominee details',
             'Minimum ₹1,000 per KVP, in multiples of ₹100 (interest is taxable per slab)',
           ],
@@ -705,14 +722,24 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
     );
   }
 
-  // Spouse Dual-Shield (Joint MIS -> PLI Yugal Suraksha)
+  // Spouse Dual-Shield (Joint MIS up to ₹15L -> PLI Yugal Suraksha + Uncapped 5-Yr TD Overflow)
   if (mode === 'lump_sum' && mis && pliYugal && horizonYears >= 5 && Number(age) >= 21 && Number(age) <= 45) {
-    const misAmt = Math.min(1500000, amount);
+    const misAmt = Math.floor(Math.min(1500000, amount) / 1000) * 1000;
+    const overflowAmt = Math.max(0, amount - misAmt);
+    const overflowScheme = td5 || nsc || kvp;
+    const overflowDeploy = overflowScheme && overflowAmt >= 1000 ? Math.floor(overflowAmt / 100) * 100 : 0;
+
     const misCalc = lumpSumMaturity(misAmt, mis, 60);
+    const ovCalc = overflowDeploy >= 1000 ? lumpSumMaturity(overflowDeploy, overflowScheme, 60) : { totalInvested: 0, maturityValue: 0, totalInterest: 0 };
+    const totalInv = misCalc.totalInvested + ovCalc.totalInvested;
+    const totalMat = misCalc.maturityValue + ovCalc.maturityValue;
+    const eff = totalInv > 0 ? (Math.pow(totalMat / totalInv, 1 / 5) - 1) * 100 : misCalc.effectiveAnnualReturn;
+
     const monthlyPrem = Math.min(pliYugal.max_amount || 50000, Math.round(misCalc.monthlyPayout || 0));
     if (monthlyPrem >= (pliYugal.min_amount || 500)) {
       const proj = insuranceEndowmentProjection(monthlyPrem, pliYugal, Math.min(20, horizonYears));
       if (proj) {
+        const shieldSchemes = [mis, pliYugal, ...(overflowDeploy >= 1000 ? [overflowScheme] : [])];
         plans.push(
           attachBench(
             {
@@ -720,15 +747,19 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
               planType: 'Savings + Life Cover',
               title: 'Husband-Wife Joint Protection Plan (Joint MIS → Yugal Suraksha)',
               lifeEvent: 'Newly Married & Young Couple Life Cover',
-              schemeIds: [mis.id, pliYugal.id],
-              schemes: [mis, pliYugal],
+              schemeIds: shieldSchemes.map((s) => s.id),
+              schemes: shieldSchemes,
               category: 'Insurance',
               horizonMonths: 60,
               lockInMonths: 60,
-              totalInvested: misAmt,
-              finalMaturityValue: misCalc.maturityValue,
-              totalInterest: misCalc.totalInterest,
-              effectiveAnnualReturn: misCalc.effectiveAnnualReturn,
+              totalInvested: totalInv,
+              finalMaturityValue: totalMat,
+              totalInterest: totalMat - totalInv,
+              effectiveAnnualReturn: eff,
+              allocation: [
+                { schemeName: 'Joint MIS (up to ₹15L; ₹7.5L counts per spouse cap)', amount: misAmt, sharePct: (misAmt / totalInv) * 100 },
+                ...(overflowDeploy >= 1000 ? [{ schemeName: `${overflowScheme.short_name} (Surplus > ₹15L, Uncapped)`, amount: overflowDeploy, sharePct: (overflowDeploy / totalInv) * 100 }] : []),
+              ],
               monthlyPayout: 0,
               monthlyPayoutPerRupee: 0,
               hasLifeCover: true,
@@ -768,7 +799,7 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
               ],
               childRule: 'NONE',
             },
-            { mode: 'lump_sum', amount: misAmt, age },
+            { mode: 'lump_sum', amount: totalInv, age },
             settings
           )
         );

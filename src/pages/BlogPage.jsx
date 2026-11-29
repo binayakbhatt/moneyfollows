@@ -105,7 +105,14 @@ export function BlogPage() {
             >
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Badge variant="emerald">{post.category}</Badge>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant="emerald">{post.category}</Badge>
+                    {post.whereToOpen?.label && (
+                      <Badge variant={post.whereToOpen.channel === 'both' ? 'blue' : 'slate'}>
+                        {post.whereToOpen.label}
+                      </Badge>
+                    )}
+                  </div>
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#3D5C56]">
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     {post.readTime}

@@ -5,10 +5,12 @@
 import { Trophy, Unlock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatINR, formatTenure } from '@/lib/formatters';
+import { getPlanWhereToOpen } from '@/data/lifeEventNames';
 import { PlanDetailBody } from './PlanDetailBody';
 
 export function HeroPlanCard({ plan, meta }) {
   if (!plan) return null;
+  const whereToOpen = getPlanWhereToOpen(plan);
 
   const badgeLabel =
     meta?.goal === 'monthly_income'
@@ -41,6 +43,13 @@ export function HeroPlanCard({ plan, meta }) {
 
             <Badge variant="slate" className="text-[11px] font-bold">
               {plan.planType}
+            </Badge>
+
+            <Badge
+              variant={whereToOpen.channel === 'both' ? 'blue' : 'slate'}
+              className="text-[11px] font-bold"
+            >
+              Where to open: {whereToOpen.label}
             </Badge>
 
             {Array.isArray(plan.unlockBadges) &&

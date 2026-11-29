@@ -140,6 +140,11 @@ export function BlogPostPage() {
       <header className="rounded-3xl bg-[#0B3B34] px-6 py-8 text-[#FAF7EE] shadow-lg sm:px-9">
         <div className="flex flex-wrap items-center gap-2.5">
           <Badge variant="gold">{post.category}</Badge>
+          {post.whereToOpen?.label && (
+            <span className="inline-flex items-center rounded-full border border-[#FAF7EE]/25 bg-[#0F4A41] px-3 py-0.5 text-[11px] font-bold text-[#FAF7EE]">
+              Where to open: {post.whereToOpen.label}
+            </span>
+          )}
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#CFE0DA]">
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             {post.readTime}

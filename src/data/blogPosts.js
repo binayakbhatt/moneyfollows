@@ -236,7 +236,7 @@ export const INITIAL_BLOG_POSTS = [
     ],
     requirements: [
       'Age 60+ (or 55–60 retired civilian / 50–60 retired defence personnel under SCSS rules)',
-      'Active Post Office Savings Account (POSB / POSA) for automatic quarterly and monthly credits',
+      'SCSS can be opened at a Post Office or designated bank; MIS requires an active Post Office Savings Account (POSB / POSA)',
       'KYC documents (Aadhaar, PAN) and Nominee details',
     ],
   },
@@ -335,7 +335,7 @@ export const INITIAL_BLOG_POSTS = [
       },
     ],
     requirements: [
-      'Active Post Office Savings Account (POSB / POSA) for automatic maturity credit',
+      'Active Savings Account (Post Office POSB or Designated Bank branch) for automatic maturity credit',
       'KYC documents (Aadhaar, PAN) and Nominee details',
       'Old Tax Regime required if claiming Section 80C deduction',
     ],
@@ -378,7 +378,7 @@ export const INITIAL_BLOG_POSTS = [
       },
     ],
     requirements: [
-      'Active Post Office Savings Account (POSB / POSA)',
+      'Active Savings Account (Post Office POSB or Designated Bank branch)',
       'KYC documents (Aadhaar, PAN) and Nominee details',
       'Minimum ₹3,000 total for 3 equal tranches',
     ],
@@ -430,7 +430,7 @@ export const INITIAL_BLOG_POSTS = [
     requirements: [
       'Girl child below 10 years of age with birth certificate (for SSA)',
       'Child aged 5–20 and parent ≤ 45 with active PLI/RPLI policy (for Bal Jeevan Bima)',
-      'Active POSB account, Parent KYC (Aadhaar, PAN), and Nominee details',
+      'Active Savings Account (Post Office POSB or Designated Bank for SSA/PPF; Post Office for Bal Jeevan Bima), Parent KYC (Aadhaar, PAN), and Nominee details',
     ],
   },
   {
@@ -1302,6 +1302,27 @@ for (const post of INITIAL_BLOG_POSTS) {
   if (le) {
     post.relatableName = le.relatableName;
     post.lifeEvents = le.lifeEvents;
+  }
+}
+
+
+const BLOG_WHERE_TO_OPEN = {
+  post_td_to_rd_combo: { channel: 'post_office', label: 'Post Office Only' },
+  post_td_ladders_snowball: { channel: 'post_office', label: 'Post Office Only' },
+  post_td_endowment_bridge: { channel: 'post_office', label: 'Post Office Only' },
+  post_senior_income_blueprint: { channel: 'mixed', label: 'Post Office + Bank (SCSS)' },
+  post_ppf_taxfree_pension: { channel: 'both', label: 'Post Office & Designated Banks' },
+  post_nsc_80c_college_ladder: { channel: 'both', label: 'Post Office & Designated Banks' },
+  post_kvp_staggered_core: { channel: 'both', label: 'Post Office & Designated Banks' },
+  post_child_education_shield: { channel: 'mixed', label: 'Post Office & Banks (SSA/PPF)' },
+  post_spouse_dual_shield: { channel: 'post_office', label: 'Post Office Only' },
+  post_cap_overflow_combos: { channel: 'mixed', label: 'Post Office + Bank Option' },
+};
+
+for (const post of INITIAL_BLOG_POSTS) {
+  const wto = BLOG_WHERE_TO_OPEN[post.id];
+  if (wto) {
+    post.whereToOpen = wto;
   }
 }
 
