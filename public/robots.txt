@@ -1,0 +1,11 @@
+# robots.txt for moneyfollows.com
+# Allows search engines and AI crawlers on public educational pages.
+# Disallows internal desk routes and API endpoints.
+
+User-agent: *
+Allow: /
+Disallow: /desk-login
+Disallow: /desk/
+Disallow: /api/
+
+Sitemap: https://moneyfollows.com/sitemap.xml

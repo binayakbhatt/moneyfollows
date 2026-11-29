@@ -1,0 +1,12 @@
+name = "moneyfollows-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "moneyfollows-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[vars]
+ALLOWED_ORIGIN = "https://moneyfollows.com"
+# Set ADMIN_API_TOKEN via: npx wrangler secret put ADMIN_API_TOKEN

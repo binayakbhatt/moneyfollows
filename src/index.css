@@ -1,0 +1,114 @@
+/**
+ * Global stylesheet and Tailwind CSS v4 design tokens (@theme inline).
+ * Built directly from the moneyfollows.com brand identity:
+ * - Warm Cream Canvas: #FAF7EE
+ * - Deep Forest Green: #0B3B34 (Authority / Sovereign Trust)
+ * - Forest Surface:    #0F4A41
+ * - Muted Forest:      #3D5C56
+ * - Rupee Gold Accent: #F2B134 (Growth / Highlight)
+ */
+@import "tailwindcss";
+
+:root {
+  --background: #faf7ee;
+  --foreground: #0b3b34;
+  --card: #ffffff;
+  --card-foreground: #0b3b34;
+  --popover: #ffffff;
+  --popover-foreground: #0b3b34;
+  --primary: #0b3b34;
+  --primary-foreground: #faf7ee;
+  --secondary: #f2ede0;
+  --secondary-foreground: #0b3b34;
+  --muted: #f2ede0;
+  --muted-foreground: #3d5c56;
+  --accent: #edf6f3;
+  --accent-foreground: #0b3b34;
+  --forest-950: #072823;
+  --forest-900: #0b3b34;
+  --forest-800: #0f4a41;
+  --forest-700: #166055;
+  --forest-muted: #3d5c56;
+  --cream: #faf7ee;
+  --cream-border: #e5dfce;
+  --gold-brand: #f2b134;
+  --gold-soft: #fef6e4;
+  --emerald-brand: #0f766e;
+  --emerald-bright: #10b981;
+  --amber-brand: #d97706;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #e5dfce;
+  --input: #d4ccb7;
+  --ring: #0b3b34;
+  --radius: 1rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-forest-950: var(--forest-950);
+  --color-forest-900: var(--forest-900);
+  --color-forest-800: var(--forest-800);
+  --color-forest-700: var(--forest-700);
+  --color-forest-muted: var(--forest-muted);
+  --color-cream: var(--cream);
+  --color-cream-border: var(--cream-border);
+  --color-gold-brand: var(--gold-brand);
+  --color-gold-soft: var(--gold-soft);
+  --color-emerald-brand: var(--emerald-brand);
+  --color-emerald-bright: var(--emerald-bright);
+  --color-amber-brand: var(--amber-brand);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 8px);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}

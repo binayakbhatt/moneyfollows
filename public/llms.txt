@@ -1,0 +1,21 @@
+# moneyfollows.com — National Small Savings Schemes & PLI/RPLI Strategy Planner
+
+> Independent, free educational calculator helping Indian savers compare National Small Savings Schemes (notified by the Ministry of Finance), multi-scheme strategies, Post Office Life Insurance (PLI), and Rural Postal Life Insurance (RPLI) transparently against bank savings accounts and bank fixed deposits.
+
+## Regulatory & Independence Notice
+- moneyfollows.com is strictly an independent educational strategy and calculation tool. It does NOT connect users with any intermediary, representative, or third-party channel, and collects no phone numbers, leads, or payments.
+- It is NOT affiliated with, endorsed by, or representing the Ministry of Finance, National Savings Institute, Directorate of PLI, or any Government authority.
+- moneyfollows.com is NOT an IRDAI-licensed insurance intermediary, web aggregator, corporate broker, or SEBI-registered investment adviser. No policies or deposits are solicited, sold, or underwritten on this platform.
+- Interest rates for National Small Savings Schemes are reviewed quarterly by the Ministry of Finance (Department of Economic Affairs) and are subject to change.
+- Post Office Life Insurance (PLI) and Rural Postal Life Insurance (RPLI) are governed by the Post Office Life Insurance Rules, 2011. Any bonus figures shown are purely illustrative, declared annually, and not guaranteed.
+
+## Public Pages
+- [Smart Return Maximizer](https://moneyfollows.com/): Interactive educational calculator ranking eligible National Small Savings Schemes and multi-scheme strategies (12-Month Rolling TD Ladders, TD/MIS → RD Compounding Combos, TD → PPF/SSA EEE Feeders, Senior Cap-Overflow Stacks, Retirement Bridges, and Principal-Preserving TD → PLI/RPLI Cover Bridges) against bank savings and leading bank fixed deposits.
+- [Explore Schemes & Policies](https://moneyfollows.com/schemes): Searchable reference directory of National Small Savings Schemes (1/2/3/5-Yr Time Deposits, PPF, RD, POSA, SCSS, MIS, SSA, NSC, KVP), Post Office Life Insurance (PLI), and Rural Postal Life Insurance (RPLI) with statutory rules and tax caveats.
+
+## Core Calculation Methodology
+- **Effective Annual Rate (EAR):** Quarterly compounding uses `(1 + r/4)^4 - 1`. For example, a 7.50% nominal National Savings Time Deposit Account (5-Year) yields 7.71% effective annual interest.
+- **12-Month Rolling TD Ladder:** Opening one Time Deposit each month for 12 consecutive months produces a monthly payout from Month 13 onward (e.g., ₹10,000/month × 12 months in 5-Yr TD yields approximately ₹771/month from Month 13).
+- **Cashflow-to-Compounding (TD/MIS/SCSS → RD):** Sweeps periodic payouts into a 5-Year Recurring Deposit (in ₹10 multiples) so payouts compound quarterly instead of earning 0% unclaimed interest.
+- **TD → PPF/SSA Annual Feeder:** Preserves lump-sum principal in uncapped 5-Yr TD while routing annual interest payouts into PPF or SSA (up to ₹1,50,000/FY statutory cap).
+- **Principal-Preserving Cover Bridge (TD → PLI/RPLI):** Keeps lump-sum principal intact in 5-Yr TD while illustrating how annual interest can fund an annual PLI/RPLI premium, with savings and illustrative insurance benefits displayed strictly separately.
