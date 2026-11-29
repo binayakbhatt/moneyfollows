@@ -73,6 +73,11 @@ export function buildPlanProjectionSeries(plan) {
   const fdRate = plan.benchmarks.bankFdRate || 0;
   const savingsRate = plan.benchmarks.bankSavingsRate || 0;
 
+  const primaryBenchRate = plan.smartBenchmarks?.primary?.rate ?? fdRate;
+  const secondaryBenchRate = plan.smartBenchmarks?.secondary?.rate ?? savingsRate;
+  const primaryBenchFinal = plan.smartBenchmarks?.primary?.value ?? plan.benchmarks.bankFdValue;
+  const secondaryBenchFinal = plan.smartBenchmarks?.secondary?.value ?? plan.benchmarks.bankSavingsValue;
+
   const points = [];
 
   for (let yr = 0; yr <= totalYears; yr += 1) {
@@ -84,6 +89,8 @@ export function buildPlanProjectionSeries(plan) {
         schemeValue: plan.finalMaturityValue,
         bankFdValue: plan.benchmarks.bankFdValue,
         bankSavingsValue: plan.benchmarks.bankSavingsValue,
+        primaryBenchmarkValue: primaryBenchFinal,
+        secondaryBenchmarkValue: secondaryBenchFinal,
       });
       continue;
     }
@@ -92,6 +99,8 @@ export function buildPlanProjectionSeries(plan) {
     const schemePt = valueAtMonth(m, pattern, amount, schemeEar, contribMonths);
     const fdPt = valueAtMonth(m, pattern, amount, fdRate, contribMonths);
     const savPt = valueAtMonth(m, pattern, amount, savingsRate, contribMonths);
+    const primPt = valueAtMonth(m, pattern, amount, primaryBenchRate, contribMonths);
+    const secPt = valueAtMonth(m, pattern, amount, secondaryBenchRate, contribMonths);
 
     points.push({
       year: yr,
@@ -100,6 +109,8 @@ export function buildPlanProjectionSeries(plan) {
       schemeValue: schemePt.value,
       bankFdValue: fdPt.value,
       bankSavingsValue: savPt.value,
+      primaryBenchmarkValue: primPt.value,
+      secondaryBenchmarkValue: secPt.value,
     });
   }
 

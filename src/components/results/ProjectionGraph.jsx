@@ -11,6 +11,7 @@ export function ProjectionGraph({
   series = [],
   schemeName = 'Selected Scheme',
   bankFdLabel = 'Leading Bank FD',
+  secondaryLabel = 'Bank Savings',
   isIllustrative = false,
 }) {
   const [selectedIndex, setSelectedIndex] = useState(null);
@@ -33,9 +34,14 @@ export function ProjectionGraph({
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
+  const getPrimaryVal = (p) =>
+    p.primaryBenchmarkValue !== undefined ? p.primaryBenchmarkValue : p.bankFdValue || 0;
+  const getSecondaryVal = (p) =>
+    p.secondaryBenchmarkValue !== undefined ? p.secondaryBenchmarkValue : p.bankSavingsValue || 0;
+
   const maxY = Math.max(
     ...series.map((p) =>
-      Math.max(p.schemeValue || 0, p.bankFdValue || 0, p.bankSavingsValue || 0, p.invested || 0)
+      Math.max(p.schemeValue || 0, getPrimaryVal(p), getSecondaryVal(p), p.invested || 0)
     ),
     1
   );
@@ -50,9 +56,14 @@ export function ProjectionGraph({
       .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yAt(pt[key]).toFixed(1)}`)
       .join(' ');
 
+  const buildFnPath = (getter) =>
+    series
+      .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yAt(getter(pt)).toFixed(1)}`)
+      .join(' ');
+
   const schemePath = buildPath('schemeValue');
-  const fdPath = buildPath('bankFdValue');
-  const savingsPath = buildPath('bankSavingsValue');
+  const fdPath = buildFnPath(getPrimaryVal);
+  const savingsPath = buildFnPath(getSecondaryVal);
   const investedPath = buildPath('invested');
 
   const areaPath = `${schemePath} L ${xAt(series.length - 1).toFixed(1)} ${(
@@ -93,7 +104,7 @@ export function ProjectionGraph({
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#94A8A2]" aria-hidden="true" />
-            <span>Bank Savings</span>
+            <span>{secondaryLabel}</span>
           </span>
         </div>
       </div>
@@ -121,15 +132,15 @@ export function ProjectionGraph({
             {bankFdLabel}
           </span>
           <span className="font-extrabold tabular-nums text-[#8A5A00]">
-            {formatINR(activePoint.bankFdValue)}
+            {formatINR(getPrimaryVal(activePoint))}
           </span>
         </div>
         <div>
           <span className="block text-[10px] font-bold uppercase tracking-wider text-[#3D5C56]">
-            Bank Savings
+            {secondaryLabel}
           </span>
           <span className="font-extrabold tabular-nums text-[#3D5C56]">
-            {formatINR(activePoint.bankSavingsValue)}
+            {formatINR(getSecondaryVal(activePoint))}
           </span>
         </div>
       </div>
@@ -139,7 +150,7 @@ export function ProjectionGraph({
         <svg
           viewBox={`0 0 ${width} ${height}`}
           role="img"
-          aria-label={`Year-by-year growth projection comparing ${schemeName} against ${bankFdLabel} and Bank Savings`}
+          aria-label={`Year-by-year growth projection comparing ${schemeName} against ${bankFdLabel} and ${secondaryLabel}`}
           className="h-auto w-full min-w-[320px] select-none"
           onMouseLeave={() => setSelectedIndex(null)}
         >
@@ -212,7 +223,7 @@ export function ProjectionGraph({
           />
           <circle
             cx={xAt(activeIdx)}
-            cy={yAt(activePoint.bankSavingsValue)}
+            cy={yAt(getSecondaryVal(activePoint))}
             r="3.5"
             fill="#94A8A2"
             stroke="#ffffff"
@@ -220,7 +231,7 @@ export function ProjectionGraph({
           />
           <circle
             cx={xAt(activeIdx)}
-            cy={yAt(activePoint.bankFdValue)}
+            cy={yAt(getPrimaryVal(activePoint))}
             r="4"
             fill="#F2B134"
             stroke="#ffffff"

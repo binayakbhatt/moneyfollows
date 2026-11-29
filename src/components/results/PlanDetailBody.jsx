@@ -2,12 +2,8 @@
  * Shared detailed breakdown rendered inside both the #1 Hero Plan Card
  * and any expanded accordion card in "Other Eligible Plans".
  */
-import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
-  ArrowRight,
-  BookOpen,
   Building2,
   Clock,
   Info,
@@ -15,6 +11,9 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { formatINR, formatPercent } from '@/lib/formatters';
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { BookOpen, ArrowRight } from 'lucide-react';
 import { findBlogPostForPlan } from '@/data/blogPosts';
 import { useBlogPosts } from '@/hooks/useBlogPosts';
 import { buildPlanProjectionSeries } from '@/engine';
@@ -24,11 +23,9 @@ import { ProjectionGraph } from './ProjectionGraph';
 function RuleLines({ text }) {
   return (
     <div className="space-y-1.5 text-sm leading-relaxed text-slate-800">
-      {String(text)
-        .split('|')
-        .map((part, i) => (
-          <p key={i}>{part.trim()}</p>
-        ))}
+      {String(text).split('|').map((part, i) => (
+        <p key={i}>{part.trim()}</p>
+      ))}
     </div>
   );
 }
@@ -41,11 +38,7 @@ export function PlanDetailBody({ plan }) {
   const payoutFreq = plan.payoutFrequency || 'NONE';
   const premiumsTotal =
     plan.hasLifeCover && plan.insuranceDetails
-      ? Math.round(
-          (plan.insuranceDetails.monthlyPremium || 0) *
-            12 *
-            (plan.insuranceDetails.policyTermYears || 0)
-        )
+      ? Math.round((plan.insuranceDetails.monthlyPremium || 0) * 12 * (plan.insuranceDetails.policyTermYears || 0))
       : 0;
   const totalPaid = (plan.totalInvested || 0) + premiumsTotal;
 
@@ -102,7 +95,9 @@ export function PlanDetailBody({ plan }) {
         <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/70 p-4">
           {plan.isStandaloneInsurance && plan.insuranceDetails?.bonusPer1000 ? (
             <>
-              <p className="text-xs font-bold text-emerald-800">Declared Bonus Rate</p>
+              <p className="text-xs font-bold text-emerald-800">
+                Declared Bonus Rate
+              </p>
               <p className="mt-1 text-2xl font-extrabold tabular-nums text-emerald-900">
                 ₹{plan.insuranceDetails.bonusPer1000} / ₹1k SA
               </p>
@@ -112,7 +107,9 @@ export function PlanDetailBody({ plan }) {
             </>
           ) : (
             <>
-              <p className="text-xs font-bold text-emerald-800">Yearly return</p>
+              <p className="text-xs font-bold text-emerald-800">
+                Yearly return
+              </p>
               <p className="mt-1 text-2xl font-extrabold tabular-nums text-emerald-900">
                 {formatPercent(plan.effectiveAnnualReturn)}
               </p>
@@ -122,7 +119,9 @@ export function PlanDetailBody({ plan }) {
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <p className="text-xs font-bold text-slate-600">Total you pay</p>
+          <p className="text-xs font-bold text-slate-600">
+            Total you pay
+          </p>
           <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">
             {formatINR(totalPaid)}
           </p>
@@ -134,7 +133,9 @@ export function PlanDetailBody({ plan }) {
         </div>
 
         <div className="rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4">
-          <p className="text-xs font-bold text-amber-900">{thirdTile.label}</p>
+          <p className="text-xs font-bold text-amber-900">
+            {thirdTile.label}
+          </p>
           <p className="mt-1 text-2xl font-extrabold tabular-nums text-amber-950">
             {thirdTile.value}
           </p>
@@ -145,7 +146,9 @@ export function PlanDetailBody({ plan }) {
       {/* Allocation Breakdown for Multi-Scheme Combos */}
       {Array.isArray(plan.allocation) && plan.allocation.length > 1 && (
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <p className="mb-2.5 text-xs font-bold text-slate-600">How to split your money</p>
+          <p className="mb-2.5 text-xs font-bold text-slate-600">
+            How to split your money
+          </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {plan.allocation.map((part) => (
               <div
@@ -189,28 +192,32 @@ export function PlanDetailBody({ plan }) {
           </div>
           <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
             <div className="rounded-xl bg-white/80 p-2.5">
-              <span className="block text-xs font-bold text-indigo-700">Monthly premium</span>
+              <span className="block text-xs font-bold text-indigo-700">
+                Monthly premium
+              </span>
               <span className="text-sm font-extrabold text-slate-900">
                 {formatINR(plan.insuranceDetails.monthlyPremium)}/mo
               </span>
             </div>
             <div className="rounded-xl bg-white/80 p-2.5">
-              <span className="block text-xs font-bold text-indigo-700">Life cover amount</span>
+              <span className="block text-xs font-bold text-indigo-700">
+                Life cover amount
+              </span>
               <span className="text-sm font-extrabold text-slate-900">
                 {formatINR(plan.insuranceDetails.estimatedSumAssured)}
               </span>
             </div>
             <div className="rounded-xl bg-white/80 p-2.5">
-              <span className="block text-xs font-bold text-indigo-700">Policy length</span>
+              <span className="block text-xs font-bold text-indigo-700">
+                Policy length
+              </span>
               <span className="text-sm font-extrabold text-slate-900">
                 {plan.insuranceDetails.policyTermYears} Years
               </span>
             </div>
           </div>
           <p className="mt-2 text-xs font-medium text-indigo-900">
-            Note: {plan.insuranceDetails.bonusDisclaimer} Kept strictly separate from National Small
-            Savings Scheme projections above (illustrative awareness only; not an insurance
-            solicitation).
+            Note: {plan.insuranceDetails.bonusDisclaimer} Kept strictly separate from National Small Savings Scheme projections above (illustrative awareness only; not an insurance solicitation).
           </p>
           {plan.insuranceDetails.sourceNote && (
             <p className="mt-1 text-xs text-indigo-800">
@@ -268,7 +275,6 @@ export function PlanDetailBody({ plan }) {
           ))}
         </div>
 
-        {/* Step-by-Step Instructions (falls back to summary only if no steps exist) */}
         {(() => {
           const howToList =
             Array.isArray(plan.howToSteps) && plan.howToSteps.length > 0
@@ -283,7 +289,9 @@ export function PlanDetailBody({ plan }) {
           }
           return (
             <div className="space-y-2.5 rounded-xl border border-[#E5DFCE] bg-[#FAF7EE]/45 p-3.5">
-              <p className="text-xs font-extrabold text-[#0B3B34]">What to do</p>
+              <p className="text-xs font-extrabold text-[#0B3B34]">
+                What to do
+              </p>
               <ol className="space-y-2">
                 {howToList.map((step, index) => (
                   <li
@@ -312,7 +320,9 @@ export function PlanDetailBody({ plan }) {
                 ];
           return (
             <div className="space-y-2 rounded-xl border border-[#E5DFCE] bg-white p-3.5">
-              <p className="text-xs font-extrabold text-[#0B3B34]">What you need</p>
+              <p className="text-xs font-extrabold text-[#0B3B34]">
+                What you need
+              </p>
               <ul className="space-y-1.5">
                 {reqList.map((req, idx) => (
                   <li
@@ -332,9 +342,7 @@ export function PlanDetailBody({ plan }) {
         })()}
       </div>
 
-      <h3 className="pt-1 text-base font-extrabold text-[#0B3B34]">
-        Things to know before you start
-      </h3>
+      <h3 className="pt-1 text-base font-extrabold text-[#0B3B34]">Things to know before you start</h3>
       {/* Loan Eligibility & If you need the money early */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-2xl border border-sky-200/90 bg-sky-50/70 p-4">
@@ -342,12 +350,7 @@ export function PlanDetailBody({ plan }) {
             <Building2 className="h-4 w-4 text-sky-600" aria-hidden="true" />
             <span>Borrowing against it</span>
           </div>
-          <RuleLines
-            text={
-              plan.loanRules ||
-              'Refer to official Ministry of Finance / National Small Savings Scheme rules.'
-            }
-          />
+          <RuleLines text={plan.loanRules || 'Refer to official Ministry of Finance / National Small Savings Scheme rules.'} />
         </div>
 
         <div className="rounded-2xl border border-amber-200/90 bg-amber-50/70 p-4">
@@ -355,12 +358,7 @@ export function PlanDetailBody({ plan }) {
             <Clock className="h-4 w-4 text-amber-600" aria-hidden="true" />
             <span>If you need the money early</span>
           </div>
-          <RuleLines
-            text={
-              plan.prematureRules ||
-              'Refer to official Ministry of Finance / National Small Savings Scheme rules.'
-            }
-          />
+          <RuleLines text={plan.prematureRules || 'Refer to official Ministry of Finance / National Small Savings Scheme rules.'} />
         </div>
       </div>
 
@@ -373,7 +371,6 @@ export function PlanDetailBody({ plan }) {
           </p>
         </div>
       )}
-
       <h3 className="pt-1 text-base font-extrabold text-[#0B3B34]">How it compares with a bank</h3>
       {/* Bank Comparison Bars */}
       <BankComparisonBars plan={plan} />
@@ -383,8 +380,10 @@ export function PlanDetailBody({ plan }) {
         series={projectionSeries}
         schemeName={plan.title}
         bankFdLabel={
-          plan.benchmarks?.isSeniorFdRate ? 'Leading Bank FD (Senior)' : 'Leading Bank FD'
+          plan.smartBenchmarks?.primary?.label ||
+          (plan.benchmarks?.isSeniorFdRate ? 'Leading Bank FD (Senior)' : 'Leading Bank FD')
         }
+        secondaryLabel={plan.smartBenchmarks?.secondary?.label || 'Bank Savings'}
         isIllustrative={Boolean(plan.hasIllustrativeBonus)}
       />
 
@@ -394,7 +393,9 @@ export function PlanDetailBody({ plan }) {
           <div className="flex items-start gap-2.5">
             <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-[#0B3B34]" aria-hidden="true" />
             <div>
-              <p className="text-xs font-extrabold text-[#0F766E]">Full guide</p>
+              <p className="text-xs font-extrabold text-[#0F766E]">
+                Full guide
+              </p>
               <p className="text-xs font-bold text-[#0B3B34]">{linkedGuide.title}</p>
             </div>
           </div>
@@ -407,6 +408,7 @@ export function PlanDetailBody({ plan }) {
           </Link>
         </div>
       )}
+
     </div>
   );
 }

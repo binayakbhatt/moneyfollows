@@ -135,6 +135,9 @@ function buildSinglePlan(scheme, input, catalog, uncappedAlternatives) {
     compounding: String(scheme.compounding || 'ANNUAL').toLowerCase(),
   });
 
+  const isPosa = scheme.code === 'POSA';
+  const horizonYearsCount = Math.max(1, Math.round(horizonMonths / 12));
+  const yearUnit = horizonYearsCount === 1 ? 'year' : 'years';
   const bankChannelAvailable = isBankAvailableScheme(scheme.code);
   const linkedAcctLabel = bankChannelAvailable
     ? 'linked savings account (Designated Bank or POSB)'
@@ -218,40 +221,58 @@ function buildSinglePlan(scheme, input, catalog, uncappedAlternatives) {
         detail: `Estimated total value including ${formatINRShort(calc.totalInterest)} growth.`,
       },
     ],
-    howToSteps: isMonthly
-      ? [
-          `Open ${scheme.name}${bankChannelAvailable ? ' at a Post Office or designated bank branch' : ''} with a monthly deposit of ${formatINRShort(deployedAmount)}.`,
-          `Set up a Standing Instruction from your ${linkedAcctLabel} so ${formatINRShort(deployedAmount)} transfers automatically every month.`,
-          `At maturity (${Math.round(horizonMonths / 12)} years), collect ${formatINRShort(calc.maturityValue)} (including ${formatINRShort(calc.totalInterest)} interest).`,
-        ]
-      : calc.payoutFrequency === 'ANNUAL'
+    howToSteps: isPosa
+      ? isMonthly
         ? [
-            `Open ${scheme.name} of ${formatINRShort(deployedAmount)} and link it to your ${linkedAcctLabel}. It will earn ${formatINRShort(calc.periodicPayout)} as annual interest.`,
-            `Each year, the ${formatINRShort(calc.periodicPayout)} annual interest gets deposited automatically into your ${linkedAcctLabel}.`,
-            `At maturity (${Math.round(horizonMonths / 12)} years), withdraw your ${formatINRShort(deployedAmount)} principal or extend the account (Time Deposits can be extended up to 2 times).`,
+            `Open a Post Office Savings Account (POSA) with ₹500 minimum balance (or use your existing POSA).`,
+            `Transfer ${formatINRShort(deployedAmount)} every month from your bank account (via NEFT/RTGS) or deposit at the post office into your POSA account before the 10th of each month.`,
+            `After ${horizonYearsCount} ${yearUnit}, your balance grows to ${formatINRShort(calc.maturityValue)} (including ${formatINRShort(calc.totalInterest)} interest at ${scheme.nominal_rate.toFixed(2)}% p.a., credited every March 31).`,
           ]
-        : calc.payoutFrequency === 'MONTHLY' || calc.payoutFrequency === 'QUARTERLY'
+        : [
+            `Open a Post Office Savings Account (POSA) and transfer ${formatINRShort(deployedAmount)} from your bank account (via NEFT/RTGS) or deposit at the post office.`,
+            `Maintain at least ₹500 minimum balance; interest accrues monthly on the lowest balance between the 10th and end of each month and credits annually every March 31.`,
+            `After ${horizonYearsCount} ${yearUnit}, your balance grows to ${formatINRShort(calc.maturityValue)} (with anytime liquidity).`,
+          ]
+      : isMonthly
+        ? [
+            `Open ${scheme.name}${bankChannelAvailable ? ' at a Post Office or designated bank branch' : ''} with a monthly deposit of ${formatINRShort(deployedAmount)}.`,
+            `Set up a Standing Instruction from your ${linkedAcctLabel} so ${formatINRShort(deployedAmount)} transfers automatically every month.`,
+            `At maturity (${horizonYearsCount} ${yearUnit}), collect ${formatINRShort(calc.maturityValue)} (including ${formatINRShort(calc.totalInterest)} interest).`,
+          ]
+        : calc.payoutFrequency === 'ANNUAL'
           ? [
-              `Open ${scheme.name}${bankChannelAvailable ? ' at a Post Office or designated bank branch' : ''} of ${formatINRShort(deployedAmount)} and link it to your ${linkedAcctLabel}.`,
-              `Receive ${formatINRShort(calc.periodicPayout)} every ${calc.payoutFrequency === 'MONTHLY' ? 'month' : '3 months'} directly into your ${linkedAcctLabel}.`,
-              `At maturity (${Math.round(horizonMonths / 12)} years), withdraw your ${formatINRShort(deployedAmount)} principal or reinvest as needed.`,
+              `Open ${scheme.name} of ${formatINRShort(deployedAmount)} and link it to your ${linkedAcctLabel}. It will earn ${formatINRShort(calc.periodicPayout)} as annual interest.`,
+              `Each year, the ${formatINRShort(calc.periodicPayout)} annual interest gets deposited automatically into your ${linkedAcctLabel}.`,
+              `At maturity (${horizonYearsCount} ${yearUnit}), withdraw your ${formatINRShort(deployedAmount)} principal or extend the account (Time Deposits can be extended up to 2 times).`,
             ]
-          : [
-              `Open ${scheme.name}${bankChannelAvailable ? ' at a Post Office or designated bank branch' : ''} with a one-time deposit of ${formatINRShort(deployedAmount)} and register a nominee.`,
-              `Hold for ${Math.round(horizonMonths / 12)} years while interest compounds at ${scheme.nominal_rate.toFixed(2)}% p.a.`,
-              `At maturity, collect ${formatINRShort(calc.maturityValue)} directly into your ${linkedAcctLabel}.`,
-            ],
-    steps: isMonthly
+          : calc.payoutFrequency === 'MONTHLY' || calc.payoutFrequency === 'QUARTERLY'
+            ? [
+                `Open ${scheme.name}${bankChannelAvailable ? ' at a Post Office or designated bank branch' : ''} of ${formatINRShort(deployedAmount)} and link it to your ${linkedAcctLabel}.`,
+                `Receive ${formatINRShort(calc.periodicPayout)} every ${calc.payoutFrequency === 'MONTHLY' ? 'month' : '3 months'} directly into your ${linkedAcctLabel}.`,
+                `At maturity (${horizonYearsCount} ${yearUnit}), withdraw your ${formatINRShort(deployedAmount)} principal or reinvest as needed.`,
+              ]
+            : [
+                `Open ${scheme.name}${bankChannelAvailable ? ' at a Post Office or designated bank branch' : ''} with a one-time deposit of ${formatINRShort(deployedAmount)} and register a nominee.`,
+                `Hold for ${horizonYearsCount} ${yearUnit} while interest compounds at ${scheme.nominal_rate.toFixed(2)}% p.a.`,
+                `At maturity, collect ${formatINRShort(calc.maturityValue)} directly into your ${linkedAcctLabel}.`,
+              ],
+    steps: isPosa
       ? [
-          `Open ${scheme.name}${bankChannelAvailable ? ' at a Post Office or designated bank branch' : ''} with a monthly deposit of ${formatINRShort(deployedAmount)}.`,
-          `Set up a Standing Instruction from your ${linkedAcctLabel} so ${formatINRShort(deployedAmount)} transfers automatically every month.`,
-          `At maturity (${Math.round(horizonMonths / 12)} years), collect ${formatINRShort(calc.maturityValue)} (including ${formatINRShort(calc.totalInterest)} interest).`,
+          `Open a Post Office Savings Account (POSA) and transfer ${formatINRShort(deployedAmount)}${isMonthly ? '/month' : ''} from your bank account (via NEFT/RTGS) into your POSA account.`,
+          `Interest accrues at ${scheme.nominal_rate.toFixed(2)}% p.a. and credits annually every March 31.`,
+          `After ${horizonYearsCount} ${yearUnit}, your balance grows to ${formatINRShort(calc.maturityValue)}.`,
         ]
-      : [
-          `Open ${scheme.name}${bankChannelAvailable ? ' at a Post Office or designated bank' : ''} of ${formatINRShort(deployedAmount)} and link it to your ${linkedAcctLabel}.`,
-          `Track automatic ${calc.payoutFrequency === 'NONE' ? 'compounding' : 'interest credits'} every year.`,
-          `At maturity (${Math.round(horizonMonths / 12)} years), collect ${formatINRShort(calc.maturityValue)}.`,
-        ],
+      : isMonthly
+        ? [
+            `Open ${scheme.name}${bankChannelAvailable ? ' at a Post Office or designated bank branch' : ''} with a monthly deposit of ${formatINRShort(deployedAmount)}.`,
+            `Set up a Standing Instruction from your ${linkedAcctLabel} so ${formatINRShort(deployedAmount)} transfers automatically every month.`,
+            `At maturity (${horizonYearsCount} ${yearUnit}), collect ${formatINRShort(calc.maturityValue)} (including ${formatINRShort(calc.totalInterest)} interest).`,
+          ]
+        : [
+            `Open ${scheme.name}${bankChannelAvailable ? ' at a Post Office or designated bank' : ''} of ${formatINRShort(deployedAmount)} and link it to your ${linkedAcctLabel}.`,
+            `Track automatic ${calc.payoutFrequency === 'NONE' ? 'compounding' : 'interest credits'} every year.`,
+            `At maturity (${horizonYearsCount} ${yearUnit}), collect ${formatINRShort(calc.maturityValue)}.`,
+          ],
     requirements: [
       reqAcctLine,
       'KYC documents (Aadhaar, PAN) and Nominee details',
@@ -679,17 +700,46 @@ function buildRetirementBridgePlan(eligibleSavings, allSchemes, input, catalog) 
   const age = Number(input.age);
   if (!Number.isFinite(age) || age >= 60 || age < 18) return null;
   const userHorizonYears = Number(input.horizonYears);
+  // Show Retirement Bridge only when the user asks for Retirement & Pension OR selects a long horizon (>= 15 yrs)
+  const isRetirementGoal = input.goal === 'retirement_pension';
+  if (!isRetirementGoal && Number.isFinite(userHorizonYears) && userHorizonYears > 0 && userHorizonYears < 15) {
+    return null;
+  }
   if (Number.isFinite(userHorizonYears) && userHorizonYears > 0 && userHorizonYears < 5) return null;
 
   const yearsTo60 = Math.max(5, 60 - age);
   const accumMonths = yearsTo60 * 12;
+  const isMonthly = input.mode === 'monthly';
+  const modeMatches = (s) =>
+    isMonthly ? s.mode === 'monthly' || s.mode === 'both' : s.mode === 'lump_sum' || s.mode === 'both';
 
-  // Prefer long-tenure annual compounding scheme for retirement accumulation
-  const accumScheme =
-    eligibleSavings
-      .filter((s) => s.payout_freq === 'NONE' && (s.tenure_months || 0) >= 60)
-      .sort((a, b) => (b.tenure_months || 0) - (a.tenure_months || 0))[0] ||
-    eligibleSavings[0];
+  // Prefer PPF (EEE tax-free) whenever age allows >= 15 yrs to retirement; otherwise pick mode-compatible compounding scheme
+  const ppfFromCatalog = allSchemes.find(
+    (s) =>
+      s.code === 'PPF' &&
+      s.active !== false &&
+      !s.needs_verification &&
+      s.nominal_rate > 0 &&
+      modeMatches(s)
+  );
+
+  const modeCompatibleSavings = eligibleSavings.filter(
+    (s) => modeMatches(s) && s.code !== 'POSA' && s.child_rule === 'NONE'
+  );
+
+  let accumScheme = null;
+  if (yearsTo60 >= 15 && ppfFromCatalog) {
+    accumScheme = ppfFromCatalog;
+  } else {
+    accumScheme =
+      modeCompatibleSavings
+        .filter((s) => s.payout_freq === 'NONE' && (s.tenure_months || 0) >= 60 && (s.tenure_months || 0) <= accumMonths)
+        .sort((a, b) => effectiveAnnualRate(b.nominal_rate, b.compounding) - effectiveAnnualRate(a.nominal_rate, a.compounding))[0] ||
+      modeCompatibleSavings.sort(
+        (a, b) => effectiveAnnualRate(b.nominal_rate, b.compounding) - effectiveAnnualRate(a.nominal_rate, a.compounding)
+      )[0] ||
+      null;
+  }
 
   if (!accumScheme) return null;
 
@@ -799,7 +849,7 @@ function buildRetirementBridgePlan(eligibleSavings, allSchemes, input, catalog) 
       {
         stage: 'Now to Age 60',
         title: `Build in ${accumScheme.short_name}`,
-        detail: `Invest ${formatINRShort(cap.investedAmount)}${input.mode === 'monthly' ? '/month' : ''} to grow ~${formatINRShort(corpusAt60)} by age 60 (extend PPF in 5-yr blocks via Form H if > 15 yrs).`,
+        detail: `Invest ${formatINRShort(cap.investedAmount)}${input.mode === 'monthly' ? '/month' : ''} to grow ~${formatINRShort(corpusAt60)} by age 60${accumScheme.code === 'PPF' && yearsTo60 > 15 ? ' (extend PPF in 5-yr blocks via Form H after Year 15)' : ''}.`,
       },
       {
         stage: 'At Age 60',
@@ -813,7 +863,7 @@ function buildRetirementBridgePlan(eligibleSavings, allSchemes, input, catalog) 
       },
     ],
     howToSteps: [
-      `Open ${accumScheme.short_name} now (Post Office or Designated Bank) and invest ${formatINRShort(cap.investedAmount)}${input.mode === 'monthly' ? '/month' : ''} consistently until age 60 (${yearsTo60} years; submit Form H within 1 year of Year 15 to continue PPF contributions).`,
+      `Open ${accumScheme.short_name} now (${isBankAvailableScheme(accumScheme.code) ? 'Post Office or Designated Bank' : 'Post Office'}) and invest ${formatINRShort(cap.investedAmount)}${input.mode === 'monthly' ? '/month' : ''} consistently until age 60 (${yearsTo60} years${accumScheme.code === 'PPF' && yearsTo60 > 15 ? '; submit Form H within 1 year of Year 15 to continue PPF contributions' : ''}).`,
       `At age 60, deploy your matured ~${formatINRShort(corpusAt60)} corpus in strict statutory order: ${waterfallText}.`,
       `Link payouts to POSB or any bank account via Form ECS-I to receive ~${formatINRShort(estimatedMonthlyPensionAt60)}/month equivalent retirement income.${needsScssTdsNote ? ' Note: SCSS interest above ₹1,00,000/FY triggers TDS (submit Form 121 / formerly Form 15H if total income is below taxable limit).' : ''}`,
     ],
@@ -824,12 +874,14 @@ function buildRetirementBridgePlan(eligibleSavings, allSchemes, input, catalog) 
     ],
     requirements: appendCbs2026Requirements(
       [
-        'Active Savings Account (Post Office POSB or Designated Bank — PPF & SCSS open at both; MIS/TD are Post Office only)',
+        isBankAvailableScheme(accumScheme.code)
+          ? `Active Savings Account (Post Office POSB or Designated Bank — ${accumScheme.short_name} & SCSS open at both; MIS/TD are Post Office only)`
+          : `Active Post Office Savings Account (POSB / POSA) — ${accumScheme.short_name} is Post Office only; SCSS opens at both Post Office & Designated Banks`,
         'KYC documents (Aadhaar, PAN) and Nominee details',
         'Current age below 60 (age 60+ unlocks SCSS ₹30L + MIS ₹9L + 5-Yr TD waterfall)',
       ],
       Math.max(input.amount, corpusAt60),
-      { requiresPosb: misDeploy > 0 || tdDeploy > 0 }
+      { requiresPosb: !isBankAvailableScheme(accumScheme.code) || misDeploy > 0 || tdDeploy > 0 }
     ),
     childRule: 'NONE',
   };
@@ -866,13 +918,17 @@ function buildSavingsPlusCoverPlan(eligibleSavings, eligibleInsurance, input, ca
   const userAge = Number(input.age) || 35;
   if (userAge < (insurance.min_age || 19) || userAge > (insurance.max_age || 55)) return null;
 
-  const bestSavings = [...eligibleSavings].sort(
+  const isMonthly = input.mode === 'monthly';
+  const modeCompatibleSavings = eligibleSavings.filter((s) =>
+    isMonthly ? s.mode === 'monthly' || s.mode === 'both' : s.mode === 'lump_sum' || s.mode === 'both'
+  );
+  if (modeCompatibleSavings.length === 0) return null;
+
+  const bestSavings = [...modeCompatibleSavings].sort(
     (a, b) =>
       effectiveAnnualRate(b.nominal_rate, b.compounding) -
       effectiveAnnualRate(a.nominal_rate, a.compounding)
   )[0];
-
-  const isMonthly = input.mode === 'monthly';
   const monthlyBudget = isMonthly ? input.amount : input.amount / 12;
   const premiumShare = Math.min(
     insurance.max_amount || 50000,
@@ -1007,7 +1063,7 @@ function buildSavingsPlusCoverPlan(eligibleSavings, eligibleInsurance, input, ca
 
   return attachBenchmarks(
     plan,
-    { mode: input.mode, amount: savingsAllocation, age: input.age },
+    { mode: input.mode, amount: savingsAllocation + (overflowCalc ? savingsCap.idleAmount : 0), age: input.age },
     catalog.settings
   );
 }

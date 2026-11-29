@@ -23,7 +23,7 @@ export const INITIAL_BLOG_POSTS = [
     readTime: '5 min read',
     updatedAt: '2026-11-29',
     published: true,
-    linkedStrategyPrefixes: ['payout_rd_', 'strat_rd_advance_rebate'],
+    linkedStrategyPrefixes: ['payout_rd_sch_td_5yr_', 'strat_rd_advance_rebate'],
     calculatorPreset: {
       mode: 'lump_sum',
       amount: 500000,
@@ -145,7 +145,7 @@ export const INITIAL_BLOG_POSTS = [
     readTime: '6 min read',
     updatedAt: '2026-11-29',
     published: true,
-    linkedStrategyPrefixes: ['td_cover_bridge_', 'cover_', 'insurance_'],
+    linkedStrategyPrefixes: ['td_cover_bridge_'],
     calculatorPreset: {
       mode: 'lump_sum',
       amount: 500000,
@@ -249,7 +249,7 @@ export const INITIAL_BLOG_POSTS = [
     readTime: '5 min read',
     updatedAt: '2026-11-29',
     published: true,
-    linkedStrategyPrefixes: ['td_eee_', 'strat_ppf_taxfree_pension', 'retirement_bridge_'],
+    linkedStrategyPrefixes: ['strat_ppf_taxfree_pension', 'td_eee_sch_td_5yr_sch_ppf', 'retirement_bridge_sch_ppf_'],
     calculatorPreset: {
       mode: 'lump_sum',
       amount: 1500000,
@@ -392,7 +392,7 @@ export const INITIAL_BLOG_POSTS = [
     readTime: '6 min read',
     updatedAt: '2026-11-29',
     published: true,
-    linkedStrategyPrefixes: ['child_stack_', 'strat_child_waiver_shield_'],
+    linkedStrategyPrefixes: ['child_stack_', 'strat_child_waiver_shield_', 'td_eee_sch_td_5yr_sch_ssa'],
     calculatorPreset: {
       mode: 'monthly',
       amount: 15000,
@@ -485,7 +485,7 @@ export const INITIAL_BLOG_POSTS = [
     readTime: '4 min read',
     updatedAt: '2026-11-29',
     published: true,
-    linkedStrategyPrefixes: ['combo2_', 'combo3_', 'single_'],
+    linkedStrategyPrefixes: ['combo2_', 'combo3_'],
     calculatorPreset: {
       mode: 'lump_sum',
       amount: 1200000,
@@ -1326,6 +1326,47 @@ for (const post of INITIAL_BLOG_POSTS) {
   }
 }
 
+function isBlogGuideValidForPlan(plan, post) {
+  if (!plan || !post) return false;
+  const planId = String(plan.id || '');
+  const slug = String(post.slug || '');
+  const schemeCodes = new Set(
+    (Array.isArray(plan.schemes) ? plan.schemes : []).map((s) => String(s?.code || '').toUpperCase())
+  );
+
+  // Never attach a multi-scheme combo guide to standalone single schemes
+  if (planId.startsWith('single_') && slug === 'cap-overflow-multi-scheme-combos') {
+    return false;
+  }
+
+  // PPF pension/feeder guide must ONLY attach to plans that actually include PPF
+  if (slug === 'ppf-15-year-tax-free-pension') {
+    const hasPpf = schemeCodes.has('PPF') || planId.includes('sch_ppf') || planId === 'strat_ppf_taxfree_pension';
+    if (!hasPpf) return false;
+  }
+
+  // 5-Yr TD -> 5-Yr RD guide must ONLY attach to 5-Yr TD -> RD or RD advance rebate (not MIS/SCSS -> RD)
+  if (slug === '5-year-td-to-rd-compounding-combo' && planId.startsWith('payout_rd_')) {
+    const hasTd5 = schemeCodes.has('POTD_5YR') || planId.startsWith('payout_rd_sch_td_5yr_');
+    if (!hasTd5) return false;
+  }
+
+  // 5-Yr TD -> Endowment Bridge guide must ONLY attach to td_cover_bridge_ (not standalone insurance or non-TD cover_)
+  if (slug === 'td-to-endowment-cover-bridge') {
+    if (planId.startsWith('insurance_') || (planId.startsWith('cover_') && !schemeCodes.has('POTD_5YR'))) {
+      return false;
+    }
+  }
+
+  // Child SSA/PPF guide for td_eee_ must only attach when target is SSA
+  if (slug === 'girl-child-ssa-ppf-protection-shield' && planId.startsWith('td_eee_')) {
+    const hasSsa = schemeCodes.has('SSA') || planId.includes('sch_ssa');
+    if (!hasSsa) return false;
+  }
+
+  return true;
+}
+
 export function findBlogPostForPlan(plan, posts = INITIAL_BLOG_POSTS) {
   if (!plan || !plan.id || !Array.isArray(posts)) return null;
   const published = posts.filter((p) => p.published !== false);
@@ -1337,13 +1378,18 @@ export function findBlogPostForPlan(plan, posts = INITIAL_BLOG_POSTS) {
 
   const planId = String(plan.id);
 
+  // Standalone single-scheme plans do not link to multi-scheme strategy guides unless explicitly linked
+  if (planId.startsWith('single_')) return null;
+
   for (const post of published) {
     const prefixes = Array.isArray(post.linkedStrategyPrefixes) ? post.linkedStrategyPrefixes : [];
     for (const prefix of prefixes) {
       if (prefix && (planId === prefix || planId.startsWith(prefix))) {
-        return post;
+        if (isBlogGuideValidForPlan(plan, post)) {
+          return post;
+        }
       }
     }
   }
-  return published.find((p) => p.slug === 'cap-overflow-multi-scheme-combos') || published[0] || null;
+  return null;
 }

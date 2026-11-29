@@ -13,10 +13,10 @@ export const DEFAULT_CPI_INFLATION_RATE = 5.7;
 
 export const SCHEME_BENCHMARK_PROFILES = {
   POSA: {
-    primary: { label: 'Tier-1 Bank Savings Account', rate: 2.5, compounding: 'QUARTERLY', taxable: true },
-    secondary: { label: 'Liquid Mutual Fund (Est.)', rate: 6.6, compounding: 'ANNUAL', taxable: true },
-    verdict: 'Strong winner for everyday retail liquidity (+150 bps over Tier-1 banks with sovereign safety).',
-    caveat: 'For idle cash above ₹1,00,000 not needed immediately, Liquid Funds or a 1-Yr TD earn more.',
+    primary: { label: 'Leading PSU Bank Savings', rate: 2.7, compounding: 'QUARTERLY', taxable: true },
+    secondary: { label: 'Leading Private Bank Savings', rate: 2.5, compounding: 'QUARTERLY', taxable: true },
+    verdict: 'Strong winner for everyday retail liquidity (+130 to +150 bps over leading PSU and Private Bank savings accounts with sovereign safety).',
+    caveat: 'Interest is calculated on the lowest balance between the 10th and end of each month; for idle cash above ₹1,00,000 not needed immediately, a 1-Yr TD earns more.',
   },
   POTD_1YR: {
     primary: { label: 'Tier-1 Bank 1-Yr FD', rate: 6.4, compounding: 'QUARTERLY', taxable: true },

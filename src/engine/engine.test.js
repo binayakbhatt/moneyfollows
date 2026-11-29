@@ -743,13 +743,21 @@ describe('Strategy Blog Linking (Phase 5)', () => {
       FALLBACK_CATALOG
     );
     expect(INITIAL_BLOG_POSTS.length).toBeGreaterThanOrEqual(10);
-    for (const plan of res.allPlans) {
-      const guide = findBlogPostForPlan(plan, INITIAL_BLOG_POSTS);
-      expect(guide).toBeDefined();
-      expect(guide.slug).toBeTruthy();
-    }
+    // Dedicated strategy plans must map to their exact matching guide; standalone & non-matching combos return null
     const bridge = res.allPlans.find((p) => p.id.startsWith('td_cover_bridge_'));
-    expect(findBlogPostForPlan(bridge, INITIAL_BLOG_POSTS).slug).toBe('td-to-endowment-cover-bridge');
+    expect(findBlogPostForPlan(bridge, INITIAL_BLOG_POSTS)?.slug).toBe('td-to-endowment-cover-bridge');
+    const tdRd = res.allPlans.find((p) => p.id.startsWith('payout_rd_sch_td_5yr_'));
+    expect(findBlogPostForPlan(tdRd, INITIAL_BLOG_POSTS)?.slug).toBe('5-year-td-to-rd-compounding-combo');
+    const misRd = res.allPlans.find((p) => p.id.startsWith('payout_rd_sch_mis_'));
+    if (misRd) {
+      expect(findBlogPostForPlan(misRd, INITIAL_BLOG_POSTS)).toBeNull();
+    }
+    const singleTd = res.allPlans.find((p) => p.id === 'single_sch_td_5yr');
+    expect(findBlogPostForPlan(singleTd, INITIAL_BLOG_POSTS)).toBeNull();
+    const posaPlan = res.allPlans.find((p) => p.id === 'single_sch_posa');
+    if (posaPlan) {
+      expect(findBlogPostForPlan(posaPlan, INITIAL_BLOG_POSTS)).toBeNull();
+    }
   });
 });
 
@@ -1025,5 +1033,137 @@ describe('CBS Manual 2026 Statutory Strategy Redesigns', () => {
     expect(rolling.totalInvested).toBe(1204800);
     expect(rolling.requirements.join(' ')).toContain('High-Risk KYC');
     expect(rolling.requirements.join(' ')).toContain("Joint 'B'");
+  });
+});
+
+describe('POSA Bank Transfer Steps, PSU vs Private Bank Benchmarks & Projection Sync', () => {
+  it('instructs bank-to-POSA transfer, compares against PSU & Private Bank Savings, syncs projection series, and returns null blog link', () => {
+    const res = evaluatePlanner(
+      {
+        mode: 'monthly',
+        amount: 5000,
+        horizonYears: 1,
+        age: 35,
+        profileId: 'prof_grad',
+        goal: 'highest_return',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    const posa = res.allPlans.find((p) => p.id === 'single_sch_posa');
+    expect(posa).toBeDefined();
+    expect(posa.howToSteps.join(' ')).toContain('from your bank account');
+    expect(posa.howToSteps.join(' ')).not.toContain('Standing Instruction from your POSB');
+    expect(posa.howToSteps.join(' ')).not.toContain('1 years');
+
+    expect(posa.smartBenchmarks.primary.label).toContain('PSU Bank');
+    expect(posa.smartBenchmarks.secondary.label).toContain('Private Bank');
+
+    const series = buildPlanProjectionSeries(posa);
+    expect(series.length).toBe(2);
+    expect(series[1].primaryBenchmarkValue).toBeCloseTo(posa.smartBenchmarks.primary.value, 2);
+    expect(series[1].secondaryBenchmarkValue).toBeCloseTo(posa.smartBenchmarks.secondary.value, 2);
+
+    expect(findBlogPostForPlan(posa, INITIAL_BLOG_POSTS)).toBeNull();
+  });
+});
+
+describe('Strict Strategy-to-Blog Alignment & Mode/Scheme Integrity', () => {
+  it('picks PPF (not KVP) for Age 38 Retirement Bridge and avoids PPF Form H text on non-PPF Age 50 Bridge', () => {
+    const res38 = evaluatePlanner(
+      {
+        mode: 'lump_sum',
+        amount: 500000,
+        horizonYears: 10,
+        age: 38,
+        profileId: 'prof_grad',
+        goal: 'retirement_pension',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    const bridge38 = res38.allPlans.find((p) => p.id.startsWith('retirement_bridge_'));
+    expect(bridge38).toBeDefined();
+    expect(bridge38.schemes[0].code).toBe('PPF');
+    expect(findBlogPostForPlan(bridge38, INITIAL_BLOG_POSTS)?.slug).toBe('ppf-15-year-tax-free-pension');
+
+    // Age 50 has 10 yrs to 60 (< 15 yrs), so picks NSC (lump_sum) and must NOT link to PPF blog or mention Form H
+    const res50 = evaluatePlanner(
+      {
+        mode: 'lump_sum',
+        amount: 500000,
+        horizonYears: 10,
+        age: 50,
+        profileId: 'prof_grad',
+        goal: 'retirement_pension',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    const bridge50 = res50.allPlans.find((p) => p.id.startsWith('retirement_bridge_'));
+    expect(bridge50).toBeDefined();
+    expect(bridge50.schemes[0].code).not.toBe('PPF');
+    expect(bridge50.howToSteps.join(' ')).not.toContain('Form H');
+    expect(findBlogPostForPlan(bridge50, INITIAL_BLOG_POSTS)).toBeNull();
+  });
+
+  it('never leaks Retirement Bridge into short 5-Yr highest_return queries and never picks lump-sum savings in monthly cover combos', () => {
+    const shortRes = evaluatePlanner(
+      {
+        mode: 'lump_sum',
+        amount: 500000,
+        horizonYears: 5,
+        age: 38,
+        profileId: 'prof_grad',
+        goal: 'highest_return',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    expect(shortRes.allPlans.some((p) => p.id.startsWith('retirement_bridge_'))).toBe(false);
+
+    const monthlyCoverRes = evaluatePlanner(
+      {
+        mode: 'monthly',
+        amount: 10000,
+        horizonYears: 5,
+        age: 35,
+        profileId: 'prof_grad',
+        goal: 'savings_plus_cover',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    const cover = monthlyCoverRes.allPlans.find((p) => p.id.startsWith('cover_'));
+    expect(cover).toBeDefined();
+    expect(['monthly', 'both']).toContain(cover.schemes[0].mode);
+    expect(findBlogPostForPlan(cover, INITIAL_BLOG_POSTS)).toBeNull();
+  });
+
+  it('blocks mismatched legacy D1 blog prefixes (e.g., KVP retirement_bridge_ -> PPF guide, single_ -> combo guide)', () => {
+    const legacyPosts = [
+      {
+        id: 'post_ppf',
+        slug: 'ppf-15-year-tax-free-pension',
+        title: 'PPF After 15 Years',
+        published: true,
+        linkedStrategyPrefixes: ['retirement_bridge_', 'td_eee_'],
+      },
+      {
+        id: 'post_combo',
+        slug: 'cap-overflow-multi-scheme-combos',
+        title: 'Cap-Overflow Combos',
+        published: true,
+        linkedStrategyPrefixes: ['combo2_', 'single_'],
+      },
+    ];
+
+    const kvpBridge = { id: 'retirement_bridge_sch_kvp_sch_scss', schemes: [{ code: 'KVP' }, { code: 'SCSS' }] };
+    const singlePosa = { id: 'single_sch_posa', schemes: [{ code: 'POSA' }] };
+    const tdSsa = { id: 'td_eee_sch_td_5yr_sch_ssa', schemes: [{ code: 'POTD_5YR' }, { code: 'SSA' }] };
+
+    expect(findBlogPostForPlan(kvpBridge, legacyPosts)).toBeNull();
+    expect(findBlogPostForPlan(singlePosa, legacyPosts)).toBeNull();
+    expect(findBlogPostForPlan(tdSsa, legacyPosts)).toBeNull();
   });
 });
