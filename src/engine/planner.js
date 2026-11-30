@@ -9,6 +9,7 @@ import { lumpSumMaturity, recurringMaturity, rollingTdPlan, payoutToRdCombo, tdT
 import { buildAdvancedStrategies } from './strategies';
 import { bankBenchmarks, computeSmartBenchmarks } from './benchmarks';
 import { isBankAvailableScheme } from '../data/lifeEventNames';
+import { getLifeGoalMatchPriority } from '../data/lifeGoals';
 
 /**
  * Returns the nearest eligible PLI/RPLI Endowment maturity age (35, 40, 45, 50, 55, 58, or 60)
@@ -2017,10 +2018,17 @@ export function buildCombos(schemes, input, catalog) {
 /**
  * Ranks generated plans according to the user's selected primary goal.
  */
-export function rankPlans(plans = [], goal = 'highest_return') {
+export function rankPlans(plans = [], goal = 'highest_return', lifeGoalId = null) {
   const sorted = [...plans];
 
   sorted.sort((a, b) => {
+    if (lifeGoalId) {
+      const aPri = getLifeGoalMatchPriority(a.id, lifeGoalId);
+      const bPri = getLifeGoalMatchPriority(b.id, lifeGoalId);
+      if (aPri !== -1 && bPri !== -1 && aPri !== bPri) return aPri - bPri;
+      if (aPri !== -1 && bPri === -1) return -1;
+      if (bPri !== -1 && aPri === -1) return 1;
+    }
     if (goal === 'monthly_income') {
       const diffPayout = (b.monthlyPayoutPerRupee || 0) - (a.monthlyPayoutPerRupee || 0);
       if (Math.abs(diffPayout) > 1e-7) return diffPayout;

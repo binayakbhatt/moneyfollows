@@ -5,16 +5,32 @@
  */
 import { create } from 'zustand';
 import { AMOUNT_LIMITS, HORIZON_LIMITS, clampAmount, clampHorizonYears } from '@/config/limits';
+import { getLifeGoalById } from '@/data/lifeGoals';
 
 const DEFAULT_DOB = '1991-06-15'; // Age 35 in Nov 2026
 
+function dobFromAge(age) {
+  const num = Number(age);
+  const safeAge = Number.isFinite(num) ? Math.min(90, Math.max(18, Math.round(num))) : 35;
+  return `${new Date().getFullYear() - safeAge}-06-15`;
+}
+
 export const usePlannerStore = create((set) => ({
-  // Calculator inputs
-  mode: 'lump_sum', // 'lump_sum' | 'monthly'
+  // Calculator front-door view: 'life_event' (19-goal 4-tab flow) | 'classic'
+  calculatorView: 'life_event',
+  activeLifeGoalTab: 'quick_goals',
+  activeLifeGoalId: 'first_gadget',
+
+  // Loan-offset candid comparison helper inputs (UI-only)
+  loanRate: 8.75,
+  loanTaxSlab: 20,
+
+  // Core planner inputs
+  mode: 'monthly', // matches default activeLifeGoalId ('first_gadget')
   lumpSumAmount: AMOUNT_LIMITS.lump_sum.defaultValue,
-  monthlyAmount: AMOUNT_LIMITS.monthly.defaultValue,
-  horizonYears: HORIZON_LIMITS.defaultValue,
-  dob: DEFAULT_DOB,
+  monthlyAmount: 5000,
+  horizonYears: 1,
+  dob: dobFromAge(26),
   profileId: 'prof_grad',
   goal: 'highest_return',
   childType: 'none', // 'none' | 'girl_under_10' | 'boy'
@@ -25,6 +41,42 @@ export const usePlannerStore = create((set) => ({
   submissionCount: 0,
 
   // Actions
+  setCalculatorView: (view) =>
+    set({
+      calculatorView: view === 'classic' ? 'classic' : 'life_event',
+    }),
+
+  setActiveLifeGoalTab: (tabId) => set({ activeLifeGoalTab: tabId }),
+
+  selectLifeGoal: (goalId) =>
+    set((state) => {
+      const cfg = getLifeGoalById(goalId);
+      if (!cfg) return state;
+      const d = cfg.defaults || {};
+      const nextMode = d.mode === 'monthly' ? 'monthly' : 'lump_sum';
+      const nextAmt = clampAmount(nextMode, d.amount || (nextMode === 'monthly' ? 10000 : 500000));
+      return {
+        calculatorView: 'life_event',
+        activeLifeGoalTab: cfg.tabId,
+        activeLifeGoalId: cfg.id,
+        mode: nextMode,
+        lumpSumAmount: nextMode === 'lump_sum' ? nextAmt : state.lumpSumAmount,
+        monthlyAmount: nextMode === 'monthly' ? nextAmt : state.monthlyAmount,
+        horizonYears: clampHorizonYears(d.horizonYears || 5),
+        dob: d.age ? dobFromAge(d.age) : state.dob,
+        goal: d.goal || 'highest_return',
+        childType: d.childType || 'none',
+        childAge: d.childAge !== undefined ? d.childAge : state.childAge,
+      };
+    }),
+
+  setLoanRate: (rawRate) => {
+    const num = Number(rawRate);
+    set({ loanRate: Number.isFinite(num) ? Math.min(24, Math.max(4, num)) : 8.75 });
+  },
+
+  setLoanTaxSlab: (slab) => set({ loanTaxSlab: Number(slab) || 0 }),
+
   setMode: (mode) =>
     set({
       mode: mode === 'monthly' ? 'monthly' : 'lump_sum',
@@ -44,6 +96,7 @@ export const usePlannerStore = create((set) => ({
     }),
 
   setDob: (dob) => set({ dob }),
+  setAgeNumeric: (age) => set({ dob: dobFromAge(age) }),
   setProfileId: (profileId) => set({ profileId }),
   setGoal: (goal) => set({ goal }),
 
@@ -79,9 +132,11 @@ export const usePlannerStore = create((set) => ({
       const nextAge = Number(preset.age);
       const nextDob =
         Number.isFinite(nextAge) && nextAge >= 18 && nextAge <= 90
-          ? `${new Date().getFullYear() - Math.round(nextAge)}-06-15`
+          ? dobFromAge(nextAge)
           : state.dob;
       return {
+        calculatorView: preset.lifeGoalId ? 'life_event' : 'classic',
+        activeLifeGoalId: preset.lifeGoalId || state.activeLifeGoalId,
         mode: nextMode,
         lumpSumAmount: nextMode === 'lump_sum' ? nextAmount : state.lumpSumAmount,
         monthlyAmount: nextMode === 'monthly' ? nextAmount : state.monthlyAmount,

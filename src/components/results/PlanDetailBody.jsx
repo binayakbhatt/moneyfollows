@@ -5,13 +5,14 @@
 import {
   AlertTriangle,
   Building2,
+  ChevronDown,
   Clock,
   Info,
   ListChecks,
   ShieldAlert,
 } from 'lucide-react';
 import { formatINR, formatPercent } from '@/lib/formatters';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, ArrowRight } from 'lucide-react';
 import { findBlogPostForPlan } from '@/data/blogPosts';
@@ -31,6 +32,7 @@ function RuleLines({ text }) {
 }
 
 export function PlanDetailBody({ plan }) {
+  const [showBranchChecklist, setShowBranchChecklist] = useState(false);
   const projectionSeries = useMemo(() => buildPlanProjectionSeries(plan), [plan]);
   const { posts: blogPosts } = useBlogPosts(false);
   const linkedGuide = useMemo(() => findBlogPostForPlan(plan, blogPosts), [plan, blogPosts]);
@@ -309,7 +311,7 @@ export function PlanDetailBody({ plan }) {
           );
         })()}
 
-        {/* Requirements Block */}
+        {/* Collapsible Branch Visit Checklist (Forms & KYC) */}
         {(() => {
           const reqList =
             Array.isArray(plan.requirements) && plan.requirements.length > 0
@@ -318,25 +320,48 @@ export function PlanDetailBody({ plan }) {
                   'Active Post Office Savings Account (POSB / POSA) for automatic interest or maturity credit',
                   'KYC documents (Aadhaar, PAN) and Nominee details',
                 ];
+          const hasHighRiskKyc = (plan.totalInvested || 0) > 1000000;
           return (
-            <div className="space-y-2 rounded-xl border border-[#E5DFCE] bg-white p-3.5">
-              <p className="text-xs font-extrabold text-[#0B3B34]">
-                What you need
-              </p>
-              <ul className="space-y-1.5">
-                {reqList.map((req, idx) => (
-                  <li
-                    key={idx}
-                    className="flex items-start gap-2 text-sm leading-relaxed text-[#3D5C56]"
-                  >
-                    <span
-                      className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0F766E]"
-                      aria-hidden="true"
-                    />
-                    <span>{req}</span>
-                  </li>
-                ))}
-              </ul>
+            <div className="rounded-xl border border-[#E5DFCE] bg-white">
+              <button
+                type="button"
+                onClick={() => setShowBranchChecklist((prev) => !prev)}
+                aria-expanded={showBranchChecklist}
+                className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-extrabold text-[#0B3B34]">
+                    Before you visit the branch (Forms &amp; KYC)
+                  </span>
+                  {hasHighRiskKyc && (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                      &gt; ₹10L Source of Funds KYC
+                    </span>
+                  )}
+                </div>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-[#3D5C56] transition-transform ${
+                    showBranchChecklist ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+              {showBranchChecklist && (
+                <ul className="space-y-1.5 border-t border-[#E5DFCE] px-3.5 py-3">
+                  {reqList.map((req, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2 text-sm leading-relaxed text-[#3D5C56]"
+                    >
+                      <span
+                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0F766E]"
+                        aria-hidden="true"
+                      />
+                      <span>{req}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           );
         })()}

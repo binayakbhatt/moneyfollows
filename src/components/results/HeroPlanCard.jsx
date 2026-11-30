@@ -6,14 +6,17 @@ import { Trophy, Unlock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatINR, formatTenure } from '@/lib/formatters';
 import { getPlanWhereToOpen } from '@/data/lifeEventNames';
+import { getLifeGoalById } from '@/data/lifeGoals';
 import { PlanDetailBody } from './PlanDetailBody';
 
 export function HeroPlanCard({ plan, meta }) {
   if (!plan) return null;
   const whereToOpen = getPlanWhereToOpen(plan);
 
-  const badgeLabel =
-    meta?.goal === 'monthly_income'
+  const matchedLifeGoal = meta?.lifeGoalId ? getLifeGoalById(meta.lifeGoalId) : null;
+  const badgeLabel = matchedLifeGoal
+    ? `#1 BEST FOR ${matchedLifeGoal.title.toUpperCase()}`
+    : meta?.goal === 'monthly_income'
       ? '#1 HIGHEST MONTHLY PAYOUT'
       : meta?.goal === 'retirement_pension'
         ? '#1 RETIREMENT MATCH'

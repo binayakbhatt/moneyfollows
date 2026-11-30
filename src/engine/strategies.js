@@ -104,7 +104,7 @@ export function simulate1YrTdSnowball(monthlyFresh, years, nominalRate = 6.9) {
  */
 export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, input, catalog) {
   const plans = [];
-  const { mode, amount, age, goal, childType } = input;
+  const { mode, amount, age, goal, childType, lifeGoalId = null } = input;
   const horizonYears = Number(input.horizonYears) > 0 ? Math.round(Number(input.horizonYears)) : 5;
   const horizonMonths = horizonYears * 12;
   const settings = catalog.settings;
@@ -879,6 +879,307 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
         )
       );
     }
+  }
+
+  
+  // Loan EMI-Offset Cashflow Shield (MIS up to ₹9L + 5-Yr TD Overflow via ECS to EMI Bank Account)
+  if (
+    mode === 'lump_sum' &&
+    mis &&
+    td5 &&
+    amount >= 100000 &&
+    horizonYears >= 5 &&
+    (lifeGoalId === 'loan_offset' || goal === 'monthly_income')
+  ) {
+    const misAmt = Math.floor(Math.min(900000, amount) / 1000) * 1000;
+    const tdAmt = Math.floor(Math.max(0, amount - misAmt) / 100) * 100;
+    const rMis = lumpSumMaturity(misAmt, mis, 60);
+    const rTd = tdAmt >= 1000 ? lumpSumMaturity(tdAmt, td5, 60) : { totalInvested: 0, maturityValue: 0, periodicPayout: 0 };
+
+    const totalInv = rMis.totalInvested + rTd.totalInvested;
+    const finalVal = rMis.maturityValue + rTd.maturityValue;
+    const monthlyMisCash = rMis.periodicPayout || 0;
+    const annualTdCash = rTd.periodicPayout || 0;
+    const monthlyEqOffset = monthlyMisCash + annualTdCash / 12;
+    const eff = totalInv > 0 ? (Math.pow(finalVal / totalInv, 1 / 5) - 1) * 100 : 0;
+
+    const schemesUsed = tdAmt >= 1000 ? [mis, td5] : [mis];
+    plans.push(
+      attachBench(
+        {
+          id: 'strat_loan_emi_offset',
+          planType: 'EMI-Offset Shield',
+          title:
+            tdAmt >= 1000
+              ? 'Loan EMI-Offset Cashflow Shield (MIS + 5-Yr TD via ECS)'
+              : 'Loan EMI-Offset Cashflow Shield (MIS Direct ECS Credit)',
+          lifeEvent: 'Offsetting Monthly Loan EMIs While Preserving Principal',
+          schemeIds: schemesUsed.map((s) => s.id),
+          schemes: schemesUsed,
+          category: 'Income',
+          horizonMonths: 60,
+          lockInMonths: 60,
+          totalInvested: totalInv,
+          finalMaturityValue: finalVal,
+          totalInterest: finalVal - totalInv,
+          effectiveAnnualReturn: eff,
+          monthlyPayout: monthlyEqOffset,
+          monthlyPayoutPerRupee: totalInv > 0 ? monthlyEqOffset / totalInv : 0,
+          allocation: [
+            { schemeName: `${mis.short_name} (7.40% Monthly EMI Cushion, Max ₹9L)`, amount: misAmt, sharePct: (misAmt / totalInv) * 100 },
+            ...(tdAmt >= 1000
+              ? [{ schemeName: `${td5.short_name} (7.50% Annual Prepayment / Offset)`, amount: tdAmt, sharePct: (tdAmt / totalInv) * 100 }]
+              : []),
+          ],
+          hasLifeCover: false,
+          hasIllustrativeBonus: false,
+          insuranceDetails: null,
+          unlockBadges: ['ECS Direct Credit to EMI Bank'],
+          taxFlags: {
+            section_80c: tdAmt >= 1000,
+            eee: false,
+            tax_note:
+              'No automatic TDS on Post Office MIS or 5-Yr TD, though interest is taxable per your slab. Candid check: if you are in the 30% tax slab with a loan above 8.5% and already have an emergency fund, prepaying the loan directly saves more post-tax.',
+          },
+          loanRules: 'MIS: No loan | 5-Yr TD: Pledgeable as collateral with banks.',
+          prematureRules:
+            'MIS: Closed after 1 yr (2% cut <3 yrs, 1% cut 3–5 yrs) | 5-Yr TD: Premature closure allowed after 6 months (conditions apply).',
+          summary: `Park ₹${misAmt.toLocaleString('en-IN')} in MIS (paying ~₹${Math.round(monthlyMisCash).toLocaleString('en-IN')}/month)${tdAmt >= 1000 ? ` and ₹${tdAmt.toLocaleString('en-IN')} in 5-Yr TD (~₹${Math.round(annualTdCash).toLocaleString('en-IN')}/year)` : ''}. Route payouts straight to your EMI bank account via Form ECS-I to offset ~₹${Math.round(monthlyEqOffset).toLocaleString('en-IN')}/month while keeping 100% of your ₹${totalInv.toLocaleString('en-IN')} liquid principal intact.`,
+          timeline: [
+            { stage: 'Step 1 · Split Corpus', title: `₹${Math.round(misAmt).toLocaleString('en-IN')} MIS${tdAmt >= 1000 ? ` + ₹${Math.round(tdAmt).toLocaleString('en-IN')} TD` : ''}`, detail: 'Deploy within ₹9L single MIS limit (₹15L joint) and route excess to 5-Yr TD.' },
+            { stage: 'Step 2 · ECS Mandate', title: `~₹${Math.round(monthlyEqOffset).toLocaleString('en-IN')}/mo Offset`, detail: 'Submit Form ECS-I with a cancelled cheque of your EMI bank account for automatic D+1 credits.' },
+            { stage: 'Step 3 · Year 5', title: `₹${totalInv.toLocaleString('en-IN')} Principal Intact`, detail: 'Reclaim full principal to close the remaining loan balance or renew.' },
+          ],
+          howToSteps: [
+            `Open an MIS account of ₹${misAmt.toLocaleString('en-IN')} (max ₹9,00,000 single; ₹15,00,000 joint)${tdAmt >= 1000 ? ` and a 5-Yr Time Deposit of ₹${tdAmt.toLocaleString('en-IN')}` : ''}.`,
+            'Submit Form ECS-I along with a cancelled cheque of the exact bank account from which your Home/Car EMI auto-debits so payouts arrive directly on D+1.',
+            `Use the ~₹${Math.round(monthlyMisCash).toLocaleString('en-IN')}/month MIS payout to cushion monthly EMIs${tdAmt >= 1000 ? ` and apply the ~₹${Math.round(annualTdCash).toLocaleString('en-IN')}/year TD payout toward annual loan principal prepayment` : ''}.`,
+          ],
+          steps: [
+            `Deploy ₹${misAmt.toLocaleString('en-IN')} in MIS${tdAmt >= 1000 ? ` + ₹${tdAmt.toLocaleString('en-IN')} in 5-Yr TD` : ''}.`,
+            'Attach Form ECS-I to credit payouts straight into your EMI bank account while keeping principal intact.',
+          ],
+          requirements: [
+            'Cancelled cheque of your EMI bank account for Form ECS-I (ECS Outward Credit)',
+            'KYC documents (Aadhaar, PAN) and Nominee details; MIS in ₹1,000 multiples, TD in ₹100 multiples',
+          ],
+          childRule: 'NONE',
+        },
+        { mode: 'lump_sum', amount: totalInv, age },
+        settings
+      )
+    );
+  }
+
+  // Medical & Health Insurance Buffer (Beyond Health Insurance: Consumables, Co-Pays, OPD & Deductibles)
+  if (
+    mode === 'lump_sum' &&
+    amount >= 50000 &&
+    (lifeGoalId === 'medical_buffer' || lifeGoalId === 'emergency_buffer')
+  ) {
+    const posa = findByCode('POSA');
+    if (Number(age) >= 60 && scss && mis) {
+      const scssAmt = Math.floor(Math.min(3000000, amount * 0.6) / 1000) * 1000;
+      const rem1 = Math.max(0, amount - scssAmt);
+      const misAmt = Math.floor(Math.min(900000, rem1) / 1000) * 1000;
+      const tdAmt = td5 ? Math.floor(Math.max(0, rem1 - misAmt) / 100) * 100 : 0;
+
+      const rScss = lumpSumMaturity(scssAmt, scss, 60);
+      const rMis = misAmt >= 1000 ? lumpSumMaturity(misAmt, mis, 60) : { totalInvested: 0, maturityValue: 0, monthlyPayout: 0, periodicPayout: 0 };
+      const rTd = tdAmt >= 1000 ? lumpSumMaturity(tdAmt, td5, 60) : { totalInvested: 0, maturityValue: 0, monthlyPayout: 0, periodicPayout: 0 };
+
+      const totalInv = rScss.totalInvested + rMis.totalInvested + rTd.totalInvested;
+      const finalVal = rScss.maturityValue + rMis.maturityValue + rTd.maturityValue;
+      const monthlyMedicalCash = (rScss.monthlyPayout || 0) + (rMis.monthlyPayout || 0) + (rTd.periodicPayout || 0) / 12;
+      const eff = totalInv > 0 ? (Math.pow(finalVal / totalInv, 1 / 5) - 1) * 100 : 0;
+
+      const used = [scss, ...(misAmt >= 1000 ? [mis] : []), ...(tdAmt >= 1000 ? [td5] : [])];
+      plans.push(
+        attachBench(
+          {
+            id: 'strat_medical_buffer',
+            planType: 'Senior Medical Vault',
+            title: 'Parents’ OPD, Medicines & Co-Pay Vault (SCSS + MIS)',
+            lifeEvent: 'Covering Senior Healthcare Co-Pays, Medicines & OPD',
+            schemeIds: used.map((s) => s.id),
+            schemes: used,
+            category: 'Income',
+            horizonMonths: 60,
+            lockInMonths: 60,
+            totalInvested: totalInv,
+            finalMaturityValue: finalVal,
+            totalInterest: finalVal - totalInv,
+            effectiveAnnualReturn: eff,
+            monthlyPayout: monthlyMedicalCash,
+            monthlyPayoutPerRupee: totalInv > 0 ? monthlyMedicalCash / totalInv : 0,
+            allocation: [
+              { schemeName: `${scss.short_name} (Quarterly Medicine & Lab Buffer)`, amount: scssAmt, sharePct: (scssAmt / totalInv) * 100 },
+              ...(misAmt >= 1000 ? [{ schemeName: `${mis.short_name} (Monthly OPD & Co-Pay Cash)`, amount: misAmt, sharePct: (misAmt / totalInv) * 100 }] : []),
+              ...(tdAmt >= 1000 ? [{ schemeName: `${td5.short_name} (Reserve Overflow)`, amount: tdAmt, sharePct: (tdAmt / totalInv) * 100 }] : []),
+            ],
+            hasLifeCover: false,
+            hasIllustrativeBonus: false,
+            insuranceDetails: null,
+            unlockBadges: ['Zero TPA Denial Risk'],
+            taxFlags: scss.tax_flags || {},
+            loanRules: 'No loan facility on SCSS or MIS.',
+            prematureRules: 'SCSS can be closed anytime in a medical emergency (1%–1.5% deduction after 1 yr); MIS after 1 yr.',
+            summary: `Generates ~₹${Math.round(monthlyMedicalCash).toLocaleString('en-IN')}/month equivalent cashflow from SCSS + MIS to pay regular medicines, diagnostic tests, and senior insurance co-pays without eroding your ₹${totalInv.toLocaleString('en-IN')} corpus.`,
+            timeline: [
+              { stage: 'Step 1 · Split Vault', title: `₹${scssAmt.toLocaleString('en-IN')} SCSS + ₹${misAmt.toLocaleString('en-IN')} MIS`, detail: 'Balances highest quarterly senior yield (8.2%) with monthly liquidity (7.4%).' },
+              { stage: 'Step 2 · Monthly Cash', title: `~₹${Math.round(monthlyMedicalCash).toLocaleString('en-IN')}/mo Ready`, detail: 'Covers OPD visits, pharmacy bills & 10%–30% insurance co-pays automatically.' },
+              { stage: 'Step 3 · Year 5', title: `₹${totalInv.toLocaleString('en-IN')} Intact`, detail: 'Principal remains preserved for major hospitalization or extendable in 3-yr blocks.' },
+            ],
+            howToSteps: [
+              `Deposit ₹${scssAmt.toLocaleString('en-IN')} in SCSS (earns quarterly payouts on Apr/Jul/Oct/Jan) and ₹${misAmt.toLocaleString('en-IN')} in MIS (earns monthly payouts).`,
+              'Link both via POSB or Form ECS-I to your senior bank account so recurring payouts cover medicines, diagnostics, and non-payable hospital consumables.',
+              'If total annual SCSS interest exceeds ₹1,00,000 and overall income is below the taxable limit, submit Form 121 (formerly Form 15H) in April to avoid TDS.',
+            ],
+            steps: [
+              `Open SCSS (₹${scssAmt.toLocaleString('en-IN')}) + MIS (₹${misAmt.toLocaleString('en-IN')}).`,
+              `Use ~₹${Math.round(monthlyMedicalCash).toLocaleString('en-IN')}/mo equivalent payouts for OPD, medicines, and co-pays.`,
+            ],
+            requirements: [
+              'Age 60+ (or eligible early-retirement / defence category for SCSS)',
+              'Active Savings Account (POSB or bank account via Form ECS-I) and KYC documents (Aadhaar, PAN)',
+            ],
+            childRule: 'NONE',
+          },
+          { mode: 'lump_sum', amount: totalInv, age },
+          settings
+        )
+      );
+    } else if (posa && td1) {
+      const posaAmt = Math.max(5000, Math.round((amount * 0.2) / 1000) * 1000);
+      const tdAmt = Math.floor(Math.max(0, amount - posaAmt) / 100) * 100;
+      if (tdAmt >= 1000) {
+        const rPosa = lumpSumMaturity(posaAmt, posa, 12);
+        const rTd1 = lumpSumMaturity(tdAmt, td1, 12);
+        const totalInv = rPosa.totalInvested + rTd1.totalInvested;
+        const finalVal = rPosa.maturityValue + rTd1.maturityValue;
+        const eff = totalInv > 0 ? ((finalVal - totalInv) / totalInv) * 100 : 0;
+
+        plans.push(
+          attachBench(
+            {
+              id: 'strat_medical_buffer',
+              planType: 'Medical Cash Buffer',
+              title: 'Hospital Discharge & Deductible Buffer (POSA + 1-Yr TD)',
+              lifeEvent: 'Covering Hospital Consumables, Co-Pays & Super Top-Up Deductibles',
+              schemeIds: [posa.id, td1.id],
+              schemes: [posa, td1],
+              category: 'Short-term',
+              horizonMonths: 12,
+              lockInMonths: 6,
+              totalInvested: totalInv,
+              finalMaturityValue: finalVal,
+              totalInterest: finalVal - totalInv,
+              effectiveAnnualReturn: eff,
+              monthlyPayout: 0,
+              monthlyPayoutPerRupee: 0,
+              allocation: [
+                { schemeName: `${posa.short_name} (20% Instant Admission / Discharge Cash)`, amount: posaAmt, sharePct: (posaAmt / totalInv) * 100 },
+                { schemeName: `${td1.short_name} (80% Super Top-Up Deductible Reserve)`, amount: tdAmt, sharePct: (tdAmt / totalInv) * 100 },
+              ],
+              hasLifeCover: false,
+              hasIllustrativeBonus: false,
+              insuranceDetails: null,
+              unlockBadges: ['Instant + 6-Mo Liquidity'],
+              taxFlags: {
+                section_80c: false,
+                eee: false,
+                tax_note:
+                  'POSA interest up to ₹3,500 (single) / ₹7,000 (joint) is exempt under Sec 10(15)(i); 1-Yr TD interest is taxable per slab. Annual interest can pay your health insurance + consumables rider renewal (Sec 126 / formerly 80D).',
+              },
+              loanRules: '1-Yr TD can be pledged as collateral; POSA is instantly withdrawable.',
+              prematureRules: 'POSA: Anytime withdrawal (min ₹500 balance) | 1-Yr TD: Exitable after 6 months at 4.0% POSA rate (no 3-yr lock-in like RD).',
+              summary: `Keeps ₹${posaAmt.toLocaleString('en-IN')} instantly accessible in POSA (4.0%) for immediate hospital consumables and admission deposits, while ₹${tdAmt.toLocaleString('en-IN')} earns 7.08% effective yield in 1-Yr TD to back your health insurance co-pay or super top-up deductible.`,
+              timeline: [
+                { stage: 'Step 1 · Instant Cash', title: `₹${posaAmt.toLocaleString('en-IN')} in POSA`, detail: 'Available 24×7 via ATM/debit card or NEFT for non-payable hospital items at discharge.' },
+                { stage: 'Step 2 · Deductible Core', title: `₹${tdAmt.toLocaleString('en-IN')} in 1-Yr TD`, detail: 'Earns 6.90% p.a. (quarterly compounded) and stays exitable after 6 months if a claim arises.' },
+                { stage: 'Step 3 · Every Year', title: `~₹${Math.round(finalVal - totalInv).toLocaleString('en-IN')}/yr Interest`, detail: 'Auto-renews each year or funds your annual health insurance consumables rider.' },
+              ],
+              howToSteps: [
+                `Keep ₹${posaAmt.toLocaleString('en-IN')} in a Single or Joint 'B' Post Office Savings Account (POSA) with ATM/e-banking enabled for instant hospital bills.`,
+                `Park the remaining ₹${tdAmt.toLocaleString('en-IN')} in 1-Yr Time Deposit(s) (split into 2–4 smaller TDs so you only break what you need during a claim).`,
+                `Use the ~₹${Math.round(finalVal - totalInv).toLocaleString('en-IN')}/year earned interest to pay your annual health insurance or super top-up renewal premium.`,
+              ],
+              steps: [
+                `Hold ₹${posaAmt.toLocaleString('en-IN')} in POSA for immediate admission/consumables.`,
+                `Park ₹${tdAmt.toLocaleString('en-IN')} in 1-Yr TD(s) for deductible/co-pay backup.`,
+              ],
+              requirements: [
+                "Single or Joint 'B' Post Office Savings Account (POSA) with ATM / DOP Mobile Banking",
+                'KYC documents (Aadhaar, PAN) and Nominee details',
+              ],
+              childRule: 'NONE',
+            },
+            { mode: 'lump_sum', amount: totalInv, age },
+            settings
+          )
+        );
+      }
+    }
+  }
+
+  // Perpetual Annual Insurance Renewal Fund (Car + Bike + Health Lump-Sum Renewals via 5-Yr TD)
+  if (mode === 'lump_sum' && td5 && amount >= 100000 && lifeGoalId === 'annual_renewals') {
+    const tdAmt = Math.floor(amount / 100) * 100;
+    const rTd = lumpSumMaturity(tdAmt, td5, 60);
+    const annualRenewalPayout = rTd.periodicPayout || 0;
+
+    plans.push(
+      attachBench(
+        {
+          id: 'strat_annual_renewal_endowment',
+          planType: 'Perpetual Renewal Fund',
+          title: 'Perpetual Annual Renewal Fund (5-Yr TD → Yearly Insurance Bills)',
+          lifeEvent: 'Funding Annual Car, Bike & Health Insurance Renewals Forever',
+          schemeIds: [td5.id],
+          schemes: [td5],
+          category: 'Income',
+          horizonMonths: 60,
+          lockInMonths: 60,
+          totalInvested: rTd.totalInvested,
+          finalMaturityValue: rTd.maturityValue,
+          totalInterest: rTd.totalInterest,
+          effectiveAnnualReturn: rTd.effectiveAnnualReturn,
+          periodicPayout: annualRenewalPayout,
+          payoutFrequency: 'ANNUAL',
+          monthlyPayout: 0,
+          monthlyPayoutPerRupee: 0,
+          hasLifeCover: false,
+          hasIllustrativeBonus: false,
+          insuranceDetails: null,
+          unlockBadges: ['Skips 4%–8% Monthly Loading'],
+          taxFlags: td5.tax_flags || {},
+          loanRules: td5.loan_rules,
+          prematureRules: td5.premature_rules,
+          summary: `Park ₹${tdAmt.toLocaleString('en-IN')} once in a 5-Yr Time Deposit (7.71% effective annual yield). It pays ~₹${Math.round(annualRenewalPayout).toLocaleString('en-IN')} every single year directly into your bank/POSB account to pay Car, Bike & Health renewals in one lump sum while your ₹${tdAmt.toLocaleString('en-IN')} stays untouched.`,
+          timeline: [
+            { stage: 'Step 1 · Open 5-Yr TD', title: `₹${tdAmt.toLocaleString('en-IN')} Once`, detail: 'Time the opening month 2–4 weeks before your biggest annual insurance renewal.' },
+            { stage: 'Step 2 · Every Year', title: `₹${Math.round(annualRenewalPayout).toLocaleString('en-IN')}/yr Auto Credit`, detail: 'Yearly interest credits to POSB or any bank account via Form ECS-I.' },
+            { stage: 'Step 3 · Year 5+', title: 'Extend Up to 2 Times', detail: 'Extend for 15 total years while keeping your full principal intact.' },
+          ],
+          howToSteps: [
+            `Open a 5-Year Time Deposit of ₹${tdAmt.toLocaleString('en-IN')} roughly 1 month before your annual Health / Car / Bike insurance renewal month.`,
+            'Link to POSB or submit Form ECS-I to credit the annual payout directly into your primary bank account.',
+            `Use the ~₹${Math.round(annualRenewalPayout).toLocaleString('en-IN')}/year interest to pay annual insurance renewals in one lump sum (saving 4%–8% insurer installment loading charges).`,
+          ],
+          steps: [
+            `Deposit ₹${tdAmt.toLocaleString('en-IN')} in a 5-Yr TD timed ahead of your renewal month.`,
+            `Use the ~₹${Math.round(annualRenewalPayout).toLocaleString('en-IN')}/year payout for Car, Bike & Health renewals.`,
+          ],
+          requirements: [
+            'Active POSB account or any bank account with Form ECS-I (ECS Outward Credit)',
+            'KYC documents (Aadhaar, PAN) and Nominee details; TD in ₹100 multiples',
+          ],
+          childRule: 'NONE',
+        },
+        { mode: 'lump_sum', amount: tdAmt, age },
+        settings
+      )
+    );
   }
 
   return plans;

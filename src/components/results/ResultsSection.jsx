@@ -1,10 +1,11 @@
 /**
  * Ranked results container revealed after the user submits the calculator.
- * Includes aria-live="polite" announcements, #1 Hero Plan Card, Other Eligible Plans
- * accordion list, Ineligible Drawer, and mandatory compliance assumptions footer.
+ * Includes aria-live="polite" announcements, #1 Hero Plan Card, a beginner-friendly
+ * Top 3 Picks vs. All Strategies toggle, Ineligible Drawer, and compliance footer.
  */
-import { forwardRef } from 'react';
+import { forwardRef, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { HeroPlanCard } from './HeroPlanCard';
 import { PlanAccordionItem } from './PlanAccordionItem';
 import { IneligibleDrawer } from './IneligibleDrawer';
@@ -13,9 +14,13 @@ export const ResultsSection = forwardRef(function ResultsSection(
   { evaluation, settings },
   ref
 ) {
+  const [showAllPlans, setShowAllPlans] = useState(false);
+
   if (!evaluation) return null;
 
   const { topPlan, otherPlans, ineligibleSchemes, meta } = evaluation;
+  const visibleOtherPlans = showAllPlans ? otherPlans : otherPlans.slice(0, 3);
+  const hiddenCount = Math.max(0, otherPlans.length - visibleOtherPlans.length);
 
   return (
     <section
@@ -36,31 +41,68 @@ export const ResultsSection = forwardRef(function ResultsSection(
         </div>
       )}
 
-      {/* Other Eligible Plans */}
       {otherPlans.length > 0 && (
         <div className="space-y-4">
-          <div>
-            <h2 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
-              Other Eligible Plans (Ranked by Goal)
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-600">
-              Includes single schemes, 2-scheme combos, and 3-scheme combos. Click any plan to view
-              setup steps.
-            </p>
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
+                {showAllPlans ? 'All Eligible Plans & Smart Combos' : 'Top Alternative Plans'}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-600">
+                Click any plan to view step-by-step setup, bank comparisons, and year-by-year growth.
+              </p>
+            </div>
+
+            {otherPlans.length > 3 && (
+              <div className="inline-flex w-fit rounded-xl border border-[#E5DFCE] bg-white p-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAllPlans(false)}
+                  className={cn(
+                    'cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition-all',
+                    !showAllPlans
+                      ? 'bg-[#0B3B34] text-[#FAF7EE]'
+                      : 'text-[#3D5C56] hover:text-[#0B3B34]'
+                  )}
+                >
+                  Top 3 Picks
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAllPlans(true)}
+                  className={cn(
+                    'cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition-all',
+                    showAllPlans
+                      ? 'bg-[#0B3B34] text-[#FAF7EE]'
+                      : 'text-[#3D5C56] hover:text-[#0B3B34]'
+                  )}
+                >
+                  All Strategies ({otherPlans.length})
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="space-y-3">
-            {otherPlans.map((plan) => (
+            {visibleOtherPlans.map((plan) => (
               <PlanAccordionItem key={plan.id} plan={plan} />
             ))}
           </div>
+
+          {!showAllPlans && hiddenCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowAllPlans(true)}
+              className="w-full cursor-pointer rounded-2xl border border-dashed border-[#0B3B34]/35 bg-[#FAF7EE] py-3 text-xs font-extrabold text-[#0B3B34] hover:bg-[#EDF6F3]"
+            >
+              Show {hiddenCount} more eligible strategies &amp; smart combos
+            </button>
+          )}
         </div>
       )}
 
-      {/* Ineligible Schemes (Collapsed) */}
       <IneligibleDrawer ineligibleSchemes={ineligibleSchemes} />
 
-      {/* Mandatory Compliance & Assumptions Notice (§7.6) */}
       <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-600">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
         <div className="space-y-1">

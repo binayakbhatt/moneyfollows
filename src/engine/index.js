@@ -42,7 +42,7 @@ export function evaluatePlanner(input, catalog) {
     catalog
   );
 
-  const ranked = rankPlans(plans, input.goal);
+  const ranked = rankPlans(plans, input.goal, input.lifeGoalId || null);
 
   return {
     topPlan: ranked[0] || null,
@@ -54,6 +54,7 @@ export function evaluatePlanner(input, catalog) {
       quarterLabel: catalog?.ratePeriod?.quarter_label || '',
       source: catalog?.source || 'fallback',
       goal: input.goal,
+      lifeGoalId: input.lifeGoalId || null,
       age: input.age,
     },
   };

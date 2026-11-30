@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import { FALLBACK_CATALOG } from '@/config/fallbackCatalog';
 import { INITIAL_BLOG_POSTS, findBlogPostForPlan } from '@/data/blogPosts';
+import { LIFE_GOALS, LIFE_GOAL_TABS } from '@/data/lifeGoals';
 import { getSchemeWhereToOpen, getPlanWhereToOpen } from '@/data/lifeEventNames';
 import { getYouTubeEmbedUrl } from '@/lib/youtube';
 import {
@@ -1165,5 +1166,107 @@ describe('Strict Strategy-to-Blog Alignment & Mode/Scheme Integrity', () => {
     expect(findBlogPostForPlan(kvpBridge, legacyPosts)).toBeNull();
     expect(findBlogPostForPlan(singlePosa, legacyPosts)).toBeNull();
     expect(findBlogPostForPlan(tdSsa, legacyPosts)).toBeNull();
+  });
+});
+
+describe('4-Tab, 19-Goal Life-Event Front Door & New Household Strategies', () => {
+  it('defines 4 category tabs and 19 distinct life goals with valid defaults', () => {
+    expect(LIFE_GOAL_TABS).toHaveLength(4);
+    expect(LIFE_GOALS).toHaveLength(19);
+    const tabIds = new Set(LIFE_GOAL_TABS.map((t) => t.id));
+    for (const g of LIFE_GOALS) {
+      expect(tabIds.has(g.tabId)).toBe(true);
+      expect(g.defaults.amount).toBeGreaterThan(0);
+    }
+  });
+
+  it('ranks Loan EMI-Offset Cashflow Shield #1 for loan_offset goal and deploys ₹15L (₹9L MIS + ₹6L 5-Yr TD)', () => {
+    const res = evaluatePlanner(
+      {
+        mode: 'lump_sum',
+        amount: 1500000,
+        horizonYears: 5,
+        age: 36,
+        profileId: 'prof_grad',
+        goal: 'monthly_income',
+        lifeGoalId: 'loan_offset',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    expect(res.topPlan).not.toBeNull();
+    expect(res.topPlan.id).toBe('strat_loan_emi_offset');
+    expect(res.topPlan.totalInvested).toBe(1500000);
+    expect(res.topPlan.allocation).toHaveLength(2);
+    expect(res.topPlan.allocation[0].amount).toBe(900000);
+    expect(res.topPlan.allocation[1].amount).toBe(600000);
+  });
+
+  it('adapts Medical & Health Insurance Buffer for under-60 (POSA + 1-Yr TD) vs. 60+ (SCSS + MIS)', () => {
+    const resYoung = evaluatePlanner(
+      {
+        mode: 'lump_sum',
+        amount: 300000,
+        horizonYears: 5,
+        age: 35,
+        profileId: 'prof_grad',
+        goal: 'highest_return',
+        lifeGoalId: 'medical_buffer',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    expect(resYoung.topPlan.id).toBe('strat_medical_buffer');
+    expect(resYoung.topPlan.schemes.map((s) => s.code)).toContain('POSA');
+    expect(resYoung.topPlan.schemes.map((s) => s.code)).toContain('POTD_1YR');
+
+    const resSenior = evaluatePlanner(
+      {
+        mode: 'lump_sum',
+        amount: 1000000,
+        horizonYears: 5,
+        age: 64,
+        profileId: 'prof_retired',
+        goal: 'monthly_income',
+        lifeGoalId: 'medical_buffer',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    expect(resSenior.topPlan.id).toBe('strat_medical_buffer');
+    expect(resSenior.topPlan.schemes.map((s) => s.code)).toContain('SCSS');
+    expect(resSenior.topPlan.schemes.map((s) => s.code)).toContain('POMIS');
+  });
+
+  it('ranks Perpetual Annual Renewal Fund #1 for lump-sum annual_renewals and 1-Yr TD Snowball #1 for monthly', () => {
+    const resLump = evaluatePlanner(
+      {
+        mode: 'lump_sum',
+        amount: 500000,
+        horizonYears: 5,
+        age: 34,
+        profileId: 'prof_grad',
+        goal: 'highest_return',
+        lifeGoalId: 'annual_renewals',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    expect(resLump.topPlan.id).toBe('strat_annual_renewal_endowment');
+
+    const resMonthly = evaluatePlanner(
+      {
+        mode: 'monthly',
+        amount: 3000,
+        horizonYears: 5,
+        age: 34,
+        profileId: 'prof_grad',
+        goal: 'highest_return',
+        lifeGoalId: 'annual_renewals',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    expect(resMonthly.topPlan.id).toBe('strat_1yr_td_snowball');
   });
 });

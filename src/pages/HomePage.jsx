@@ -4,6 +4,7 @@
  * Compliant with Ministry of Finance & IRDAI fair-disclosure guidelines (independent educational tool).
  */
 import { useEffect, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Shield } from 'lucide-react';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useCustomStrategies } from '@/hooks/useCustomStrategies';
@@ -14,6 +15,9 @@ import { getAmountBucket, trackEvent } from '@/lib/analytics';
 import { SeoHead } from '@/components/seo/SeoHead';
 import { BrandMark } from '@/components/brand/BrandLogo';
 import { CalculatorCard } from '@/components/calculator/CalculatorCard';
+import { LifeEventCalculator } from '@/components/calculator/LifeEventCalculator';
+import { getLifeGoalById } from '@/data/lifeGoals';
+import { cn } from '@/lib/utils';
 import { TrustStrip } from '@/components/calculator/TrustStrip';
 import { ResultsSection } from '@/components/results/ResultsSection';
 
@@ -45,6 +49,12 @@ export function HomePage() {
   const { customStrategies } = useCustomStrategies(false);
   const { ratePeriod, settings, profiles } = catalog;
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const calculatorView = usePlannerStore((s) => s.calculatorView);
+  const activeLifeGoalId = usePlannerStore((s) => s.activeLifeGoalId);
+  const setCalculatorView = usePlannerStore((s) => s.setCalculatorView);
+  const selectLifeGoal = usePlannerStore((s) => s.selectLifeGoal);
+
   const mode = usePlannerStore((s) => s.mode);
   const lumpSumAmount = usePlannerStore((s) => s.lumpSumAmount);
   const monthlyAmount = usePlannerStore((s) => s.monthlyAmount);
@@ -63,6 +73,15 @@ export function HomePage() {
   const amount = mode === 'monthly' ? monthlyAmount : lumpSumAmount;
   const age = calculateCompletedAge(dob);
 
+  useEffect(() => {
+    const urlGoal = searchParams.get('goal');
+    if (urlGoal && getLifeGoalById(urlGoal)) {
+      selectLifeGoal(urlGoal);
+    }
+  }, [searchParams, selectLifeGoal]);
+
+  const effectiveLifeGoalId = calculatorView === 'life_event' ? activeLifeGoalId : null;
+
   const evaluation = useMemo(() => {
     if (!hasSubmitted || age === null || age < 18) return null;
     return evaluatePlanner(
@@ -73,12 +92,26 @@ export function HomePage() {
         age,
         profileId,
         goal,
+        lifeGoalId: effectiveLifeGoalId,
         childType,
         childAge,
       },
       { ...catalog, customStrategies }
     );
-  }, [hasSubmitted, mode, amount, horizonYears, age, profileId, goal, childType, childAge, catalog, customStrategies]);
+  }, [
+    hasSubmitted,
+    mode,
+    amount,
+    horizonYears,
+    age,
+    profileId,
+    goal,
+    effectiveLifeGoalId,
+    childType,
+    childAge,
+    catalog,
+    customStrategies,
+  ]);
 
   useEffect(() => {
     if (submissionCount > 0 && resultsRef.current) {
@@ -140,8 +173,47 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Calculator Card */}
-      <CalculatorCard profiles={profiles} onSubmit={handleSubmit} />
+      {/* Calculator Mode Switcher: Life-Event First (Default) | Classic All-Schemes */}
+      <div className="space-y-4">
+        <div className="mx-auto flex w-fit items-center gap-1 rounded-2xl border border-[#E5DFCE] bg-white p-1.5 shadow-xs">
+          <button
+            type="button"
+            onClick={() => setCalculatorView('life_event')}
+            className={cn(
+              'cursor-pointer rounded-xl px-4 py-2 text-xs font-extrabold transition-all sm:text-sm',
+              calculatorView === 'life_event'
+                ? 'bg-[#0B3B34] text-[#FAF7EE] shadow-xs'
+                : 'text-[#3D5C56] hover:text-[#0B3B34]'
+            )}
+          >
+            Choose by Life Goal (19 Goals)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setCalculatorView('classic');
+              if (searchParams.get('goal')) {
+                searchParams.delete('goal');
+                setSearchParams(searchParams, { replace: true });
+              }
+            }}
+            className={cn(
+              'cursor-pointer rounded-xl px-4 py-2 text-xs font-extrabold transition-all sm:text-sm',
+              calculatorView === 'classic'
+                ? 'bg-[#0B3B34] text-[#FAF7EE] shadow-xs'
+                : 'text-[#3D5C56] hover:text-[#0B3B34]'
+            )}
+          >
+            Classic Calculator (All Schemes)
+          </button>
+        </div>
+
+        {calculatorView === 'life_event' ? (
+          <LifeEventCalculator profiles={profiles} onSubmit={handleSubmit} />
+        ) : (
+          <CalculatorCard profiles={profiles} onSubmit={handleSubmit} />
+        )}
+      </div>
 
       {/* Conditional Trust Strip */}
       <TrustStrip
