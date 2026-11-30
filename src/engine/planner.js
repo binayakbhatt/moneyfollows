@@ -319,7 +319,7 @@ function buildRollingLadderPlan(tdScheme, input, catalog) {
   const plan = {
     id: `rolling_${tdScheme.id}`,
     planType: 'Rolling Plan',
-    title: `Second Salary Plan (12 × ${tdScheme.short_name} Rolling Ladder)`,
+    title: `Monthly Income From 12 Deposits (12 × ${tdScheme.short_name})`,
     lifeEvent: 'Monthly Household Cashflow From Year 2',
     schemeIds: [tdScheme.id],
     schemes: [tdScheme],
@@ -398,6 +398,7 @@ function buildRollingLadderPlan(tdScheme, input, catalog) {
     {
       mode: 'monthly',
       pattern: 'rolling_12m',
+      tdTenureMonths: tdScheme.tenure_months || 60,
       amount: monthlySlice,
       age: input.age,
     },
@@ -811,7 +812,7 @@ function buildRetirementBridgePlan(eligibleSavings, allSchemes, input, catalog) 
   const plan = {
     id: `retirement_bridge_${accumScheme.id}_${payoutScheme.id}`,
     planType: 'Retirement Bridge',
-    title: `Salaried Retirement Bridge (${accumScheme.short_name} → Age 60 ${misDeploy > 0 ? 'SCSS + MIS Waterfall' : scssScheme.short_name})`,
+    title: `Salaried Retirement Plan (${accumScheme.short_name} → Age 60 ${misDeploy > 0 ? 'Pension Split' : scssScheme.short_name})`,
     lifeEvent: 'Building Retirement Corpus For Age 60 Pension',
     schemeIds: phase2Schemes.map((s) => s.id),
     schemes: phase2Schemes,
@@ -845,7 +846,7 @@ function buildRetirementBridgePlan(eligibleSavings, allSchemes, input, catalog) 
     taxFlags: accumScheme.tax_flags || {},
     loanRules: accumScheme.loan_rules || '',
     prematureRules: accumScheme.premature_rules || '',
-    summary: `Grow ${formatINRShort(cap.investedAmount)}${input.mode === 'monthly' ? '/month' : ''} in ${accumScheme.short_name} for ${yearsTo60} years until age 60 (building ~${formatINRShort(corpusAt60)}), then deploy at age 60 using the statutory waterfall (${waterfallText}) for ~${formatINRShort(estimatedMonthlyPensionAt60)}/month equivalent retirement income.`,
+    summary: `Grow ${formatINRShort(cap.investedAmount)}${input.mode === 'monthly' ? '/month' : ''} in ${accumScheme.short_name} for ${yearsTo60} years until age 60 (building ~${formatINRShort(corpusAt60)}), then split it at age 60 within scheme limits (${waterfallText}) for ~${formatINRShort(estimatedMonthlyPensionAt60)}/month retirement income.`,
     timeline: [
       {
         stage: 'Now to Age 60',
@@ -854,7 +855,7 @@ function buildRetirementBridgePlan(eligibleSavings, allSchemes, input, catalog) 
       },
       {
         stage: 'At Age 60',
-        title: 'Statutory Waterfall Split',
+        title: 'Age-60 Income Split',
         detail: `Deploy ${waterfallText} — strictly honoring the ₹30L SCSS & ₹9L MIS caps.`,
       },
       {
@@ -870,7 +871,7 @@ function buildRetirementBridgePlan(eligibleSavings, allSchemes, input, catalog) 
     ],
     steps: [
       `Grow ~${formatINRShort(corpusAt60)} in ${accumScheme.short_name} until age 60.`,
-      `At age 60, split via statutory waterfall: ${waterfallText}.`,
+      `At age 60, split across safe income schemes: ${waterfallText}.`,
       `Collect ~${formatINRShort(estimatedMonthlyPensionAt60)}/month equivalent retirement income.`,
     ],
     requirements: appendCbs2026Requirements(
@@ -879,7 +880,7 @@ function buildRetirementBridgePlan(eligibleSavings, allSchemes, input, catalog) 
           ? `Active Savings Account (Post Office POSB or Designated Bank — ${accumScheme.short_name} & SCSS open at both; MIS/TD are Post Office only)`
           : `Active Post Office Savings Account (POSB / POSA) — ${accumScheme.short_name} is Post Office only; SCSS opens at both Post Office & Designated Banks`,
         'KYC documents (Aadhaar, PAN) and Nominee details',
-        'Current age below 60 (age 60+ unlocks SCSS ₹30L + MIS ₹9L + 5-Yr TD waterfall)',
+        'Current age below 60 (age 60+ unlocks SCSS ₹30L + MIS ₹9L + 5-Yr TD split)',
       ],
       Math.max(input.amount, corpusAt60),
       { requiresPosb: !isBankAvailableScheme(accumScheme.code) || misDeploy > 0 || tdDeploy > 0 }
@@ -1398,7 +1399,7 @@ export function buildCombos(schemes, input, catalog) {
         const stackPlan = {
           id: `child_stack_${childCapScheme.id}_${generalCapScheme.id}_${bestUncapped.id}`,
           planType: '3-Scheme Combo',
-          title: `Daughter’s Higher Education & Wedding Vault (${childCapScheme.short_name} + ${generalCapScheme.short_name} + ${bestUncapped.short_name})`,
+          title: `Daughter’s Education & Wedding Plan (${childCapScheme.short_name} + ${generalCapScheme.short_name} + ${bestUncapped.short_name})`,
           lifeEvent: 'Girl Child College & Wedding Fund',
           schemeIds: [childCapScheme.id, generalCapScheme.id, bestUncapped.id],
           schemes: [childCapScheme, generalCapScheme, bestUncapped],
@@ -1512,7 +1513,7 @@ export function buildCombos(schemes, input, catalog) {
         const feederPlan = {
           id: `td_eee_${tdSource.id}_${eeeTarget.id}`,
           planType: '2-Scheme Combo',
-          title: `Lump-Sum to Tax-Free Wealth Feeder (${tdSource.short_name} → ${eeeTarget.short_name})`,
+          title: `Yearly Interest to Tax-Free ${eeeTarget.short_name} (${tdSource.short_name} → ${eeeTarget.short_name})`,
           lifeEvent: 'Converting Lump Sum Into Tax-Free Retirement / Child Corpus',
           schemeIds: [tdSource.id, eeeTarget.id],
           schemes: [tdSource, eeeTarget],
@@ -1637,7 +1638,7 @@ export function buildCombos(schemes, input, catalog) {
           const seniorStack = {
             id: `senior_stack_${seniorScheme.id}_${monthlyPayoutScheme.id}_${uncappedOverflow.id}`,
             planType: '3-Scheme Combo',
-            title: `Full Retirement Income Stack (${seniorScheme.short_name} + ${monthlyPayoutScheme.short_name} + ${uncappedOverflow.short_name})`,
+            title: `Complete Senior Pension Plan (${seniorScheme.short_name} + ${monthlyPayoutScheme.short_name} + ${uncappedOverflow.short_name})`,
             lifeEvent: 'Post-Retirement Regular Monthly & Quarterly Pension',
             schemeIds: [seniorScheme.id, monthlyPayoutScheme.id, uncappedOverflow.id],
             schemes: [seniorScheme, monthlyPayoutScheme, uncappedOverflow],

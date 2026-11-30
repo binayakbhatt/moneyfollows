@@ -137,8 +137,8 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
       attachBench(
         {
           id: 'strat_1yr_td_snowball',
-          planType: 'Snowball Ladder',
-          title: 'Emergency & Opportunity Fund (1-Yr TD Monthly Snowball)',
+          planType: 'Monthly Reinvestment',
+          title: 'Monthly 1-Yr Deposit Reinvestment Plan (1-Yr TD)',
           lifeEvent: 'Monthly Emergency Buffer & Annual Expenses',
           schemeIds: [td1.id],
           schemes: [td1],
@@ -161,7 +161,7 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
           summary: `Open one 1-Year Time Deposit every month. From Month 13, combine each maturing deposit and its interest with your fresh monthly saving (rounded to ₹100) to grow a bigger deposit every year.`,
           timeline: [
             { stage: 'Year 1', title: 'Build 12 Deposits', detail: `Open one 1-Year TD of ₹${amount.toLocaleString('en-IN')} every month for 12 months.` },
-            { stage: 'Year 2 Onward', title: 'Snowball Each Month', detail: 'Each month, a deposit matures with interest. Add your fresh saving, round to ₹100, and open a bigger 1-Year TD.' },
+            { stage: 'Year 2 Onward', title: 'Reinvest Each Month', detail: 'Each month, a deposit matures with interest. Add your fresh saving, round to ₹100, and open a bigger 1-Year TD.' },
             { stage: `End of Yr ${horizonYears}`, title: 'Penalty-Free Exit', detail: `Your monthly deposit grows to ₹${sim.lastTdSize.toLocaleString('en-IN')}. Stop adding cash whenever you want and collect each maturing deposit.` },
           ],
           howToSteps: [
@@ -203,7 +203,7 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
           {
             id: 'strat_nsc_80c_loop',
             planType: 'Rolling Plan',
-            title: 'Self-Funding Tax Saver (5-Year NSC Loop)',
+            title: 'Yearly Tax-Saving Plan That Funds Itself (5-Yr NSC)',
             lifeEvent: 'Annual Section 80C Tax Planning',
             schemeIds: [nsc.id],
             schemes: [nsc],
@@ -226,7 +226,7 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
             summary: `Put ₹${annualAmt.toLocaleString('en-IN')} into a 5-Year NSC every year for 5 years. From Year 6, each maturing NSC pays for your next NSC automatically and leaves you ~₹${Math.round(yearlyCashSurplus).toLocaleString('en-IN')} extra cash every year.`,
             timeline: [
               { stage: 'Years 1–5', title: 'Invest Once a Year', detail: `Put ₹${annualAmt.toLocaleString('en-IN')} into a 5-Year NSC each year (eligible for Section 80C under Old Tax Regime).` },
-              { stage: 'Year 6 Onward', title: 'Loop Pays for Itself', detail: `Each maturing NSC gives ₹${Math.round(singleMat).toLocaleString('en-IN')}. Reinvest ₹${annualAmt.toLocaleString('en-IN')} and keep ~₹${Math.round(yearlyCashSurplus).toLocaleString('en-IN')} cash.` },
+              { stage: 'Year 6 Onward', title: 'Reinvests Automatically', detail: `Each maturing NSC gives ₹${Math.round(singleMat).toLocaleString('en-IN')}. Reinvest ₹${annualAmt.toLocaleString('en-IN')} and keep ~₹${Math.round(yearlyCashSurplus).toLocaleString('en-IN')} cash.` },
               { stage: `Year ${horizonYears}`, title: 'Full Corpus Intact', detail: 'Stop rolling whenever you need the money and collect each maturing certificate.' },
             ],
             howToSteps: [
@@ -268,8 +268,8 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
       attachBench(
         {
           id: 'strat_td_barbell_ladder',
-          planType: 'Multi-Tenure Ladder',
-          title: 'Annual Liquidity Safety Ladder (1+2+3+5 Yr TDs)',
+          planType: 'Yearly Access Split',
+          title: 'Every-Year Cash Access Plan (1 + 2 + 3 + 5 Yr TDs)',
           lifeEvent: 'Yearly Family Cash Needs & Safety Reserve',
           schemeIds: [td1.id, td2.id, td3.id, td5.id],
           schemes: [td1, td2, td3, td5],
@@ -339,7 +339,7 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
           {
             id: 'strat_rd_advance_rebate',
             planType: 'Rebate Booster',
-            title: 'Annual Bonus Booster (5-Yr RD With 12-Mo Advance Discount)',
+            title: '5-Yr RD With 12-Month Advance Discount',
             lifeEvent: 'Deploying Yearly Bonus / Home Downpayment',
             schemeIds: [rd5.id],
             schemes: [rd5],
@@ -401,7 +401,7 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
         {
           id: 'strat_ppf_taxfree_pension',
           planType: 'Tax-Free Pension',
-          title: 'Tax-Free Retirement Pension (PPF After Year 15)',
+          title: 'Tax-Free Yearly Income From PPF (After Year 15)',
           lifeEvent: 'Long-Term Tax-Free Retirement Income',
           schemeIds: [ppf.id],
           schemes: [ppf],
@@ -477,7 +477,7 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
         {
           id: 'strat_zero_tds_senior',
           planType: '3-Scheme Combo',
-          title: 'Parents’ Zero-TDS Monthly Pension (SCSS ₹12.15L + MIS)',
+          title: 'Parents’ Zero-TDS Pension Plan (SCSS ₹12.15L + MIS)',
           lifeEvent: 'Parents’ Retirement Without TDS Hassle',
           schemeIds: [scss.id, mis.id].concat(thirdScheme && thirdAmt >= 1000 ? [thirdScheme.id] : []),
           schemes: [scss, mis].concat(thirdScheme && thirdAmt >= 1000 ? [thirdScheme] : []),
@@ -551,7 +551,7 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
         {
           id: 'strat_couple_pension_vault',
           planType: 'Couple Strategy',
-          title: 'Retired Parents’ ₹75L Pension Shield (Dual SCSS + Joint MIS)',
+          title: 'Retired Couple’s ₹75L Pension Plan (2 × SCSS + Joint MIS)',
           lifeEvent: 'Retired Couple Monthly & Quarterly Pension',
           schemeIds: vaultSchemes.map((s) => s.id),
           schemes: vaultSchemes,
@@ -616,8 +616,8 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
         attachBench(
           {
             id: 'strat_college_nsc_escalator',
-            planType: 'Child Milestone Ladder',
-            title: '4-Year College Tuition Escalator (Staggered 5-Yr NSCs)',
+            planType: 'College Fee Plan',
+            title: '4-Year College Fee Plan (4 Yearly 5-Yr NSCs)',
             lifeEvent: 'Child’s 4-Year College / Engineering Fees',
             schemeIds: [nsc.id],
             schemes: [nsc],
@@ -673,8 +673,8 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
       attachBench(
         {
           id: 'strat_kvp_staggered_core',
-          planType: 'Liquidity Ladder',
-          title: '10-Year Wealth Doubler (3-Tranche Staggered KVP)',
+          planType: '3-Part Doubling Plan',
+          title: 'Money-Doubling Plan in 3 Parts (3 × KVP)',
           lifeEvent: 'Doubling Lump Sum / Property or Retirement Surplus',
           schemeIds: [kvp.id],
           schemes: [kvp],
@@ -697,7 +697,7 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
           summary: 'Split your lump sum into 3 equal Kisan Vikas Patra deposits opened 10 months apart. Your money doubles in ~9.5 years, while one tranche crosses the 2.5-year early-exit gate every 10 months.',
           timeline: [
             { stage: 'Year 1–2', title: 'Open 3 Equal KVPs', detail: `Split ₹${amount.toLocaleString('en-IN')} into 3 certificates spaced 10 months apart.` },
-            { stage: 'After 2.5 Yrs', title: 'Staggered Access', detail: 'Each certificate becomes eligible for early encashment or bank loan pledging if emergencies arise.' },
+            { stage: 'After 2.5 Yrs', title: '3 Separate Exit Dates', detail: 'Each certificate becomes eligible for early encashment or bank loan pledging if emergencies arise.' },
             { stage: '~9.5 Years', title: 'Money Doubles', detail: 'Leave untouched to double your deposit at the notified KVP rate.' },
           ],
           howToSteps: [
@@ -745,7 +745,7 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
             {
               id: 'strat_spouse_dual_shield',
               planType: 'Savings + Life Cover',
-              title: 'Husband-Wife Joint Protection Plan (Joint MIS → Yugal Suraksha)',
+              title: 'Husband-Wife Joint Life Cover Plan (Joint MIS → Yugal Suraksha)',
               lifeEvent: 'Newly Married & Young Couple Life Cover',
               schemeIds: shieldSchemes.map((s) => s.id),
               schemes: shieldSchemes,
@@ -822,8 +822,8 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
         attachBench(
           {
             id: `strat_child_waiver_shield_${childCore.id}_${balPolicy.id}`,
-            planType: 'Child Savings + Waiver Shield',
-            title: `Child Future & Parent Safety Shield (${childCore.short_name} + ${balPolicy.short_name})`,
+            planType: 'Child Savings + Cover',
+            title: `Child Future + Parent Protection Plan (${childCore.short_name} + ${balPolicy.short_name})`,
             lifeEvent: 'Child Education + Parent Premium-Waiver Cover',
             schemeIds: [childCore.id, balPolicy.id],
             schemes: [childCore, balPolicy],
@@ -908,11 +908,11 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
       attachBench(
         {
           id: 'strat_loan_emi_offset',
-          planType: 'EMI-Offset Shield',
+          planType: 'Loan EMI Relief',
           title:
             tdAmt >= 1000
-              ? 'Loan EMI-Offset Cashflow Shield (MIS + 5-Yr TD via ECS)'
-              : 'Loan EMI-Offset Cashflow Shield (MIS Direct ECS Credit)',
+              ? 'Monthly Loan EMI Relief Plan (MIS + 5-Yr TD)'
+              : 'Monthly Loan EMI Relief Plan (MIS Direct Bank Credit)',
           lifeEvent: 'Offsetting Monthly Loan EMIs While Preserving Principal',
           schemeIds: schemesUsed.map((s) => s.id),
           schemes: schemesUsed,
@@ -998,8 +998,8 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
         attachBench(
           {
             id: 'strat_medical_buffer',
-            planType: 'Senior Medical Vault',
-            title: 'Parents’ OPD, Medicines & Co-Pay Vault (SCSS + MIS)',
+            planType: 'Senior Medical Fund',
+            title: 'Parents’ Medicine & Hospital Bill Fund (SCSS + MIS)',
             lifeEvent: 'Covering Senior Healthcare Co-Pays, Medicines & OPD',
             schemeIds: used.map((s) => s.id),
             schemes: used,
@@ -1026,7 +1026,7 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
             prematureRules: 'SCSS can be closed anytime in a medical emergency (1%–1.5% deduction after 1 yr); MIS after 1 yr.',
             summary: `Generates ~₹${Math.round(monthlyMedicalCash).toLocaleString('en-IN')}/month equivalent cashflow from SCSS + MIS to pay regular medicines, diagnostic tests, and senior insurance co-pays without eroding your ₹${totalInv.toLocaleString('en-IN')} corpus.`,
             timeline: [
-              { stage: 'Step 1 · Split Vault', title: `₹${scssAmt.toLocaleString('en-IN')} SCSS + ₹${misAmt.toLocaleString('en-IN')} MIS`, detail: 'Balances highest quarterly senior yield (8.2%) with monthly liquidity (7.4%).' },
+              { stage: 'Step 1 · Split Fund', title: `₹${scssAmt.toLocaleString('en-IN')} SCSS + ₹${misAmt.toLocaleString('en-IN')} MIS`, detail: 'Balances highest quarterly senior yield (8.2%) with monthly liquidity (7.4%).' },
               { stage: 'Step 2 · Monthly Cash', title: `~₹${Math.round(monthlyMedicalCash).toLocaleString('en-IN')}/mo Ready`, detail: 'Covers OPD visits, pharmacy bills & 10%–30% insurance co-pays automatically.' },
               { stage: 'Step 3 · Year 5', title: `₹${totalInv.toLocaleString('en-IN')} Intact`, detail: 'Principal remains preserved for major hospitalization or extendable in 3-yr blocks.' },
             ],
@@ -1063,8 +1063,8 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
           attachBench(
             {
               id: 'strat_medical_buffer',
-              planType: 'Medical Cash Buffer',
-              title: 'Hospital Discharge & Deductible Buffer (POSA + 1-Yr TD)',
+              planType: 'Medical Cash Fund',
+              title: 'Hospital Bill & Co-Pay Cash Fund (POSA + 1-Yr TD)',
               lifeEvent: 'Covering Hospital Consumables, Co-Pays & Super Top-Up Deductibles',
               schemeIds: [posa.id, td1.id],
               schemes: [posa, td1],
@@ -1132,8 +1132,8 @@ export function buildAdvancedStrategies(eligibleSavings, eligibleInsurance, inpu
       attachBench(
         {
           id: 'strat_annual_renewal_endowment',
-          planType: 'Perpetual Renewal Fund',
-          title: 'Perpetual Annual Renewal Fund (5-Yr TD → Yearly Insurance Bills)',
+          planType: 'Yearly Renewal Fund',
+          title: 'Yearly Insurance Renewal Fund (5-Yr TD → Car, Bike & Health)',
           lifeEvent: 'Funding Annual Car, Bike & Health Insurance Renewals Forever',
           schemeIds: [td5.id],
           schemes: [td5],

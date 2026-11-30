@@ -1270,3 +1270,82 @@ describe('4-Tab, 19-Goal Life-Event Front Door & New Household Strategies', () =
     expect(resMonthly.topPlan.id).toBe('strat_1yr_td_snowball');
   });
 });
+
+describe('Matched Rolling & Payout-Stream Benchmark Accuracy + Plain-English Names', () => {
+  it('evaluates 12 x 1-Yr TD rolling benchmarks apples-to-apples (7.08% TD beats 6.40% Bank FD & 6.85% G-Sec)', () => {
+    const res = evaluatePlanner(
+      {
+        mode: 'monthly',
+        amount: 3000,
+        horizonYears: 5,
+        age: 34,
+        profileId: 'prof_grad',
+        goal: 'monthly_income',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    const rolling1Yr = res.allPlans.find((p) => p.id === 'rolling_sch_td_1yr');
+    expect(rolling1Yr).toBeDefined();
+    expect(rolling1Yr.finalMaturityValue).toBeCloseTo(38549.02, 0);
+    expect(rolling1Yr.smartBenchmarks.primary.value).toBeCloseTo(38359.89, 0);
+    expect(rolling1Yr.finalMaturityValue).toBeGreaterThan(rolling1Yr.smartBenchmarks.primary.value);
+    expect(rolling1Yr.smartBenchmarks.secondary.value).toBeCloseTo(38466, 0);
+    expect(rolling1Yr.finalMaturityValue).toBeGreaterThan(rolling1Yr.smartBenchmarks.secondary.value);
+  });
+
+  it('matches payout-stream benchmarks on MIS (7.40% beats 6.50% Monthly FD) and SCSS (8.20% beats 7.25% Senior FD)', () => {
+    const misRes = evaluatePlanner(
+      {
+        mode: 'lump_sum',
+        amount: 900000,
+        horizonYears: 5,
+        age: 35,
+        profileId: 'prof_grad',
+        goal: 'monthly_income',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    const misPlan = misRes.allPlans.find((p) => p.id === 'single_sch_mis');
+    expect(misPlan.finalMaturityValue).toBeCloseTo(1233000, 0);
+    expect(misPlan.smartBenchmarks.primary.value).toBeCloseTo(1192500, 0);
+    expect(misPlan.finalMaturityValue).toBeGreaterThan(misPlan.smartBenchmarks.primary.value);
+
+    const scssRes = evaluatePlanner(
+      {
+        mode: 'lump_sum',
+        amount: 1000000,
+        horizonYears: 5,
+        age: 62,
+        profileId: 'prof_retired',
+        goal: 'monthly_income',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    const scssPlan = scssRes.allPlans.find((p) => p.id === 'single_sch_scss');
+    expect(scssPlan.finalMaturityValue).toBeCloseTo(1410000, 0);
+    expect(scssPlan.smartBenchmarks.primary.value).toBeCloseTo(1362500, 0);
+    expect(scssPlan.finalMaturityValue).toBeGreaterThan(scssPlan.smartBenchmarks.primary.value);
+  });
+
+  it('uses plain everyday titles without jargon like Snowball, Barbell, Escalator, or Waterfall', () => {
+    const res = evaluatePlanner(
+      {
+        mode: 'lump_sum',
+        amount: 500000,
+        horizonYears: 5,
+        age: 35,
+        profileId: 'prof_grad',
+        goal: 'highest_return',
+        childType: 'none',
+      },
+      FALLBACK_CATALOG
+    );
+    const jargon = /snowball|barbell|escalator|waterfall/i;
+    for (const p of res.allPlans) {
+      expect(jargon.test(p.title)).toBe(false);
+    }
+  });
+});

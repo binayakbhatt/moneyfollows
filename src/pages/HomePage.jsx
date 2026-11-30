@@ -132,7 +132,7 @@ export function HomePage() {
   return (
     <div className="space-y-8">
       <SeoHead
-        title="Smart Return Calculator"
+        title="Smart Return Maximizer — National Small Savings Schemes Calculator"
         description="Compare National Small Savings Schemes (5-Yr Time Deposit, PPF, RD, SCSS, MIS, SSA), Post Office Life Insurance (PLI), and Rural Postal Life Insurance (RPLI) transparently against bank savings and bank FDs."
         path="/"
         jsonLd={HOME_FAQ_JSONLD}
@@ -156,9 +156,8 @@ export function HomePage() {
           </div>
 
           <h1 className="text-3xl font-extrabold tracking-tight text-[#FAF7EE] sm:text-5xl">
-            <span className="text-[#F5B638]">
-  WHERE SHOULD YOUR NEXT RUPEE GO?
-</span>
+            Compare low-interest bank accounts against{' '}
+            <span className="text-[#F2B134]">National Small Savings Schemes.</span>
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#CFE0DA] sm:text-base">

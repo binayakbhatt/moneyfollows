@@ -79,7 +79,7 @@ export const INITIAL_BLOG_POSTS = [
   {
     id: 'post_td_ladders_snowball',
     slug: '12-month-rolling-td-monthly-income',
-    title: '12-Month Rolling TD, 1-Year Snowball & TD Barbell Ladders',
+    title: 'Monthly Income From 12 TDs, 1-Yr Reinvestment & Yearly Access Plans',
     subtitle: 'Three practical Time Deposit ladders for monthly cashflow, snowball compounding, and penalty-free yearly liquidity.',
     category: 'Ladders & Combos',
     readTime: '6 min read',
@@ -139,7 +139,7 @@ export const INITIAL_BLOG_POSTS = [
   {
     id: 'post_td_endowment_bridge',
     slug: 'td-to-endowment-cover-bridge',
-    title: '5-Year TD → PLI/RPLI Endowment Bridge (5 & 10-Year Windows)',
+    title: '5-Year TD Interest → PLI/RPLI Life Cover Plan (5 & 10-Year Windows)',
     subtitle: 'Why only Endowment policies—not Whole Life—fit a 5- or 10-year Time Deposit interest bridge, plus age-based maturity rules.',
     category: 'Savings + Cover',
     readTime: '6 min read',
@@ -191,7 +191,7 @@ export const INITIAL_BLOG_POSTS = [
   {
     id: 'post_senior_income_blueprint',
     slug: 'zero-tds-senior-income-stack',
-    title: 'Senior Income Blueprint: SCSS + MIS + Zero-TDS Sweet Spot & ₹75L Couple Vault',
+    title: 'Senior Pension Guide: Zero-TDS Plan (₹12.15L SCSS) & ₹75L Couple Pension',
     subtitle: 'How senior citizens can structure ₹12.15L to ₹75L+ for steady monthly/quarterly cashflow while minimizing TDS friction.',
     category: 'Senior Income',
     readTime: '6 min read',
@@ -243,7 +243,7 @@ export const INITIAL_BLOG_POSTS = [
   {
     id: 'post_ppf_taxfree_pension',
     slug: 'ppf-15-year-tax-free-pension',
-    title: 'PPF After 15 Years: Tax-Free Pension Extension & Yearly TD → PPF Feeder',
+    title: 'PPF After 15 Years: Tax-Free Yearly Income & 5-Yr TD to PPF Plan',
     subtitle: 'Turn your 15-year PPF corpus into a tax-free annual withdrawal stream—or fund PPF automatically using 5-Year TD interest.',
     category: 'Tax-Free & PPF',
     readTime: '5 min read',
@@ -293,7 +293,7 @@ export const INITIAL_BLOG_POSTS = [
   {
     id: 'post_nsc_80c_college_ladder',
     slug: 'self-funding-80c-nsc-loop',
-    title: 'Self-Funding 80C Loop & College Fee Escalator (5-Year NSC Ladders)',
+    title: 'Yearly Self-Funding Tax Saver & 4-Year College Fee Plan (5-Year NSC)',
     subtitle: 'How buying one 5-Year NSC every year creates a self-funding tax-saving loop or matches 4 years of college tuition automatically.',
     category: 'Ladders & Combos',
     readTime: '5 min read',
@@ -343,7 +343,7 @@ export const INITIAL_BLOG_POSTS = [
   {
     id: 'post_kvp_staggered_core',
     slug: 'kvp-3-tranche-liquidity-ladder',
-    title: '3-Tranche KVP Staggered Doubling Ladder & Collateral Guide',
+    title: 'Money-Doubling Plan in 3 Parts (3 × KVP) & Bank Loan Pledge Guide',
     subtitle: 'Double your lump sum in 115 months while keeping staggered 2.5-year early-exit and bank loan gates open.',
     category: 'Ladders & Combos',
     readTime: '4 min read',
@@ -386,7 +386,7 @@ export const INITIAL_BLOG_POSTS = [
   {
     id: 'post_child_education_shield',
     slug: 'girl-child-ssa-ppf-protection-shield',
-    title: 'Child Education Blueprint: SSA + PPF Stack & Bal Jeevan Bima Waiver Shield',
+    title: 'Child Education Plan: Sukanya (SSA) + PPF & Bal Jeevan Bima Cover',
     subtitle: 'Combine India’s highest tax-free rate (8.20% SSA) with PPF and parent premium-waiver life cover.',
     category: 'Child & Family',
     readTime: '6 min read',
@@ -436,7 +436,7 @@ export const INITIAL_BLOG_POSTS = [
   {
     id: 'post_spouse_dual_shield',
     slug: 'spouse-dual-shield-joint-mis-yugal',
-    title: 'Spouse Dual-Shield: Joint MIS → PLI Yugal Suraksha Joint Life Cover',
+    title: 'Husband-Wife Joint Life Cover: Joint MIS → PLI Yugal Suraksha',
     subtitle: 'Use monthly interest from a Joint MIS account to protect both spouses under a single endowment policy.',
     category: 'Savings + Cover',
     readTime: '5 min read',
@@ -479,7 +479,7 @@ export const INITIAL_BLOG_POSTS = [
   {
     id: 'post_cap_overflow_combos',
     slug: 'cap-overflow-multi-scheme-combos',
-    title: 'Never Leave Money Idle: Cap-Overflow 2-Scheme & 3-Scheme Combinations',
+    title: 'When One Scheme Limit Gets Full: Smart 2-Scheme & 3-Scheme Splits',
     subtitle: 'How to pair capped high-yield schemes (PPF, SSA, MIS, SCSS) with uncapped schemes (5-Yr TD, NSC, KVP) cleanly.',
     category: 'Ladders & Combos',
     readTime: '4 min read',

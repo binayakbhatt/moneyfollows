@@ -7,7 +7,7 @@
  *    and Participating Endowment for PLI/RPLI).
  * 3. Provides live Post-Tax (0% / 10% / 20% / 30%) and Real Purchasing Power (5.7% CPI) helpers.
  */
-import { lumpSumMaturity, recurringMaturity } from './calculators';
+import { lumpSumMaturity, recurringMaturity, rollingTdPlan } from './calculators';
 
 export const DEFAULT_CPI_INFLATION_RATE = 5.7;
 
@@ -44,15 +44,15 @@ export const SCHEME_BENCHMARK_PROFILES = {
   },
   PORD_5YR: {
     primary: { label: 'Tier-1 Bank 5-Yr RD', rate: 6.7, compounding: 'QUARTERLY', taxable: true },
-    secondary: { label: '1-Yr TD Monthly Snowball (Est.)', rate: 7.08, compounding: 'ANNUAL', taxable: true },
+    secondary: { label: 'Monthly 1-Yr TD Reinvestment (Est.)', rate: 7.08, compounding: 'ANNUAL', taxable: true },
     verdict: 'Modest standalone yield (6.70%)—best used with the 12-month advance rebate or to compound MIS/TD payouts.',
     caveat: 'Standalone monthly RD lags 5-Yr TD by 80 bps and trails competitive bank RDs; 30% slab post-tax return falls below inflation.',
   },
   POMIS: {
     primary: { label: 'Tier-1 Monthly-Payout Bank FD', rate: 6.5, compounding: 'QUARTERLY', taxable: true },
-    secondary: { label: '12-Mo Rolling 5-Yr TD (Eq.)', rate: 7.5, compounding: 'QUARTERLY', taxable: true },
+    secondary: { label: '12 Monthly 5-Yr TDs (Eq.)', rate: 7.5, compounding: 'QUARTERLY', taxable: true },
     verdict: 'Strong monthly-income option: beats monthly-payout Tier-1 Bank FDs with zero TDS deducted at source.',
-    caveat: 'Capped at ₹9L single / ₹15L joint; if you can wait 12 months, a 12-Month Rolling 5-Yr TD yields higher effective return.',
+    caveat: 'Capped at ₹9L single / ₹15L joint; if you can wait 12 months, opening 12 monthly 5-Yr TDs gives a higher effective return.',
   },
   SCSS: {
     primary: { label: 'Tier-1 Senior Citizen 5-Yr FD', rate: 7.25, compounding: 'QUARTERLY', taxable: true },
@@ -93,22 +93,35 @@ export const SCHEME_BENCHMARK_PROFILES = {
 };
 
 function runVirtualBenchmark(
-  { mode, amount, contributionMonths = null, pattern = null },
+  { mode, amount, contributionMonths = null, pattern = null, tdTenureMonths = null },
   horizonMonths,
   rate,
-  compounding = 'QUARTERLY'
+  compounding = 'QUARTERLY',
+  payoutFreq = 'NONE'
 ) {
+  const effectivePattern = pattern || mode;
+
+  // Apples-to-apples 12-deposit rolling benchmark (each deposit held for its exact tenure, NOT compounded for tenure + 11m)
+  if (effectivePattern === 'rolling_12m') {
+    const matchedTenure = Math.max(12, tdTenureMonths || horizonMonths - 11);
+    const virtualRollingScheme = {
+      nominal_rate: Number(rate) || 0,
+      compounding,
+      payout_freq: 'ANNUAL',
+      tenure_months: matchedTenure,
+      is_annual_cap: false,
+    };
+    return rollingTdPlan(amount, virtualRollingScheme, horizonMonths).fullHorizonValue;
+  }
+
   const virtualScheme = {
     nominal_rate: Number(rate) || 0,
     compounding,
-    payout_freq: 'NONE',
+    payout_freq: payoutFreq || 'NONE',
     tenure_months: horizonMonths,
     is_annual_cap: false,
   };
-  const effectivePattern = pattern || mode;
-  if (effectivePattern === 'rolling_12m') {
-    return recurringMaturity(amount, virtualScheme, horizonMonths, 12).maturityValue;
-  }
+
   if (effectivePattern === 'monthly') {
     return recurringMaturity(amount, virtualScheme, horizonMonths, contributionMonths || horizonMonths)
       .maturityValue;
@@ -175,7 +188,7 @@ export function getBenchmarkProfile(planOrScheme, age = 35) {
         taxable: true,
       },
       secondary: { label: '5-Yr Sovereign G-Sec', rate: 7.32, compounding: 'ANNUAL', taxable: true },
-      verdict: 'Multi-scheme ladder/combo benchmarked against matched-horizon Tier-1 Bank FDs and Sovereign G-Secs.',
+      verdict: 'Multi-deposit plan compared against matched-tenure Tier-1 Bank FDs and Government Bonds.',
       caveat: 'Interest across TD/RD/MIS legs is taxable per slab; keep deposits linked to POSB so payouts never sit idle.',
     };
   }
@@ -194,7 +207,7 @@ export function getBenchmarkProfile(planOrScheme, age = 35) {
 }
 
 export function bankBenchmarks(
-  { mode, amount, age, contributionMonths = null, pattern = null },
+  { mode, amount, age, contributionMonths = null, pattern = null, tdTenureMonths = null },
   horizonMonths,
   settings
 ) {
@@ -208,13 +221,13 @@ export function bankBenchmarks(
     : Number(settings?.bank_fd_general_rate) || 0;
 
   const bankSavingsValue = runVirtualBenchmark(
-    { mode, amount, contributionMonths, pattern },
+    { mode, amount, contributionMonths, pattern, tdTenureMonths },
     horizonMonths,
     savingsRate,
     'QUARTERLY'
   );
   const bankFdValue = runVirtualBenchmark(
-    { mode, amount, contributionMonths, pattern },
+    { mode, amount, contributionMonths, pattern, tdTenureMonths },
     horizonMonths,
     fdRate,
     'QUARTERLY'
@@ -235,17 +248,31 @@ export function computeSmartBenchmarks(plan, benchmarkInput, settings) {
   const profile = getBenchmarkProfile(plan, benchmarkInput?.age);
   const cpiRate = Number(settings?.cpi_inflation_rate) || DEFAULT_CPI_INFLATION_RATE;
 
+  // Match payout frequency for non-compounding income plans (MIS, SCSS, annual-payout TD, senior income combos)
+  // so a monthly/quarterly/annual payout scheme is never compared against a cumulative compounding FD
+  let matchedPayoutFreq = 'NONE';
+  const isLump = (benchmarkInput?.pattern || benchmarkInput?.mode) === 'lump_sum';
+  if (isLump && !plan.isRollingAnnualStagger) {
+    if (['MONTHLY', 'QUARTERLY', 'ANNUAL'].includes(plan.payoutFrequency)) {
+      matchedPayoutFreq = plan.payoutFrequency;
+    } else if ((plan.monthlyPayout || 0) > 0) {
+      matchedPayoutFreq = 'MONTHLY';
+    }
+  }
+
   const primaryValue = runVirtualBenchmark(
     benchmarkInput,
     horizonMonths,
     profile.primary.rate,
-    profile.primary.compounding
+    profile.primary.compounding,
+    matchedPayoutFreq
   );
   const secondaryValue = runVirtualBenchmark(
     benchmarkInput,
     horizonMonths,
     profile.secondary.rate,
-    profile.secondary.compounding
+    profile.secondary.compounding,
+    matchedPayoutFreq
   );
 
   const isPlanTaxFree = Boolean(plan.taxFlags?.eee || plan.isStandaloneInsurance);

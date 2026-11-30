@@ -14,7 +14,15 @@ import { bankBenchmarks } from './benchmarks';
  * Helper: computes cumulative invested and value at a given month `m` using
  * an annual effective rate (%) and cashflow pattern ('lump_sum' | 'monthly' | 'rolling_12m').
  */
-function valueAtMonth(months, pattern, amount, annualRatePct, contributionMonths = null) {
+function valueAtMonth(
+  months,
+  pattern,
+  amount,
+  annualRatePct,
+  contributionMonths = null,
+  payoutFreq = 'NONE',
+  totalHorizonMonths = 60
+) {
   if (months <= 0) {
     return {
       invested: pattern === 'lump_sum' ? amount : 0,
@@ -26,17 +34,33 @@ function valueAtMonth(months, pattern, amount, annualRatePct, contributionMonths
 
   if (pattern === 'lump_sum') {
     const years = months / 12;
+    if (payoutFreq && payoutFreq !== 'NONE') {
+      return {
+        invested: amount,
+        value: amount * (1 + r * years),
+      };
+    }
     return {
       invested: amount,
       value: amount * Math.pow(1 + r, years),
     };
   }
 
-  const maxContrib =
-    pattern === 'rolling_12m'
-      ? Math.min(12, months)
-      : Math.min(contributionMonths || months, months);
+  if (pattern === 'rolling_12m') {
+    const maxContrib = Math.min(12, months);
+    const tenureMonths = Math.max(12, totalHorizonMonths - 11);
+    let value = 0;
+    for (let k = 1; k <= maxContrib; k += 1) {
+      const activeMonths = Math.min(tenureMonths, months - k + 1);
+      value += amount * (1 + r * (activeMonths / 12));
+    }
+    return {
+      invested: amount * maxContrib,
+      value,
+    };
+  }
 
+  const maxContrib = Math.min(contributionMonths || months, months);
   const mRate = Math.pow(1 + r, 1 / 12) - 1;
   let value = 0;
   for (let k = 1; k <= maxContrib; k += 1) {
@@ -96,11 +120,17 @@ export function buildPlanProjectionSeries(plan) {
     }
 
     const m = yr * 12;
-    const schemePt = valueAtMonth(m, pattern, amount, schemeEar, contribMonths);
-    const fdPt = valueAtMonth(m, pattern, amount, fdRate, contribMonths);
-    const savPt = valueAtMonth(m, pattern, amount, savingsRate, contribMonths);
-    const primPt = valueAtMonth(m, pattern, amount, primaryBenchRate, contribMonths);
-    const secPt = valueAtMonth(m, pattern, amount, secondaryBenchRate, contribMonths);
+    const isPayoutStream =
+      pattern === 'lump_sum' &&
+      (['MONTHLY', 'QUARTERLY', 'ANNUAL'].includes(plan.payoutFrequency) ||
+        ((plan.monthlyPayout || 0) > 0 && !plan.isRollingAnnualStagger));
+    const pFreq = isPayoutStream ? plan.payoutFrequency || 'MONTHLY' : 'NONE';
+
+    const schemePt = valueAtMonth(m, pattern, amount, schemeEar, contribMonths, pFreq, totalMonths);
+    const fdPt = valueAtMonth(m, pattern, amount, fdRate, contribMonths, 'NONE', totalMonths);
+    const savPt = valueAtMonth(m, pattern, amount, savingsRate, contribMonths, 'NONE', totalMonths);
+    const primPt = valueAtMonth(m, pattern, amount, primaryBenchRate, contribMonths, pFreq, totalMonths);
+    const secPt = valueAtMonth(m, pattern, amount, secondaryBenchRate, contribMonths, pFreq, totalMonths);
 
     points.push({
       year: yr,

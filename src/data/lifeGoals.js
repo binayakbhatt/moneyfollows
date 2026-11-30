@@ -21,7 +21,7 @@ export const LIFE_GOAL_TABS = [
     id: 'children_family',
     label: 'Children, Health & Family',
     shortLabel: 'Family & Health',
-    description: 'Daughter & son education vaults, college tuition, medical buffers & couple protection.',
+    description: 'Daughter & son education plans, college fees, medical funds & couple life cover.',
   },
   {
     id: 'income_retirement',
@@ -109,7 +109,7 @@ export const LIFE_GOALS = [
       'single_sch_posa',
     ],
     callout:
-      'Skip 4%–8% insurer monthly-installment loading charges: save monthly via 1-Yr TD Snowball (7.08% eff.) or fund renewals permanently using 5-Yr TD annual interest.',
+      'Skip 4%–8% insurer monthly-installment extra fees: save monthly in 1-Yr TDs (7.08% eff.) or pay renewals every year using 5-Yr TD yearly interest.',
   },
   {
     id: 'vacation_trip',
@@ -145,7 +145,7 @@ export const LIFE_GOALS = [
     },
     recommendedPrefixes: ['strat_1yr_td_snowball', 'single_sch_td_2yr', 'single_sch_td_1yr', 'single_sch_posa'],
     callout:
-      'Monthly savers earn 7.08% effective yield with 1-Yr TD Snowball (one TD matures every month from Month 13); lump sums fit 2-Yr TD (7.00% p.a.).',
+      'Monthly savers earn 7.08% effective yield by opening one 1-Yr TD every month (one matures every month from Month 13); lump sums fit 2-Yr TD (7.00% p.a.).',
   },
   {
     id: 'first_bike',
@@ -426,7 +426,7 @@ export const LIFE_GOALS = [
     tabId: 'children_family',
     icon: 'GraduationCap',
     title: 'Daughter’s Education & Marriage',
-    subtitle: '8.20% EEE tax-free Sukanya Samriddhi + PPF vault',
+    subtitle: '8.20% tax-free Sukanya Samriddhi + PPF plan',
     horizonBadge: '15–21 Yrs',
     amountLabel: 'Monthly or lump-sum allocation',
     allowModeToggle: true,
@@ -510,7 +510,7 @@ export const LIFE_GOALS = [
     tabId: 'children_family',
     icon: 'BookOpen',
     title: 'Child’s College / Coaching Fees',
-    subtitle: '4 staggered NSCs maturing in College Years 1, 2, 3 & 4',
+    subtitle: '4 yearly NSCs maturing in College Years 1, 2, 3 & 4',
     horizonBadge: '5–8 Yrs',
     amountLabel: 'Total 4-year tuition budget (lump sum) or monthly saving',
     allowModeToggle: true,
@@ -652,7 +652,7 @@ export const LIFE_GOALS = [
     },
     recommendedPrefixes: ['rolling_sch_td_5yr', 'single_sch_mis', 'combo2_sch_mis_', 'strat_loan_emi_offset'],
     callout:
-      '12-Month Rolling 5-Yr TD delivers 7.71% effective annual yield paid out every month from Month 13 onward (beats MIS 7.40% with zero ₹9L cap).',
+      'Opening one 5-Yr TD each month for 12 months gives 7.71% effective annual yield paid every month from Month 13 onward (beats MIS 7.40% with no ₹9L cap).',
   },
   {
     id: 'land_house',
@@ -687,14 +687,14 @@ export const LIFE_GOALS = [
       'payout_rd_sch_td_5yr_',
     ],
     callout:
-      '3-Tranche KVP doubles your corpus in 115 months (~9.5 yrs) while staggering 3 tranches 10 months apart for periodic early-exit or pledge access.',
+      'Splitting your money into 3 KVPs spaced 10 months apart doubles your corpus in 115 months (~9.5 yrs) while giving you 3 separate early-exit dates.',
   },
   {
     id: 'private_retirement',
     tabId: 'income_retirement',
     icon: 'Sunrise',
     title: 'Private-Sector Retirement (No Pension)',
-    subtitle: 'Build tax-free PPF corpus, then activate Age-60 waterfall',
+    subtitle: 'Build tax-free PPF savings, then split into Age-60 pension',
     horizonBadge: '15–30 Yrs',
     amountLabel: 'Monthly saving or lump sum',
     allowModeToggle: true,
@@ -735,7 +735,7 @@ export const LIFE_GOALS = [
     tabId: 'income_retirement',
     icon: 'Award',
     title: 'Parents’ Monthly Pension (Age 60+)',
-    subtitle: 'Zero-TDS sweet spot (₹12.15L SCSS) up to ₹75L+ couple shield',
+    subtitle: 'Zero-TDS pension (₹12.15L SCSS) up to ₹75L+ couple plan',
     horizonBadge: '5 Yrs (Extendable)',
     amountLabel: 'Retirement corpus to deploy',
     allowModeToggle: false,
