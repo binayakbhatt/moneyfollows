@@ -156,7 +156,9 @@ export function HomePage() {
           </div>
 
           <h1 className="text-3xl font-extrabold tracking-tight text-[#FAF7EE] sm:text-5xl">
-            WHERE SHOULD YOUR NEXT RUPEE GO?
+            <span className="text-[#F5B638]">
+  WHERE SHOULD YOUR NEXT RUPEE GO?
+</span>
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#CFE0DA] sm:text-base">
