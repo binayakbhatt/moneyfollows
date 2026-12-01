@@ -252,7 +252,7 @@ export function CreateStrategyPage() {
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#CFE0DA]">
           Pick up to 4 schemes from the dropdown, enter how much you want to put in each, and
-          instantly see how your custom plan grows compared to a bank FD.
+          instantly see how your custom plan grows year by year.
         </p>
       </section>
 
@@ -471,10 +471,10 @@ export function CreateStrategyPage() {
               </div>
               <div className="rounded-2xl bg-[#FEF6E4] p-3.5">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-[#8A5A00]">
-                  Leading Bank FD Value
+                  Horizon
                 </p>
                 <p className="mt-1 text-lg font-extrabold tabular-nums text-[#8A5A00]">
-                  {formatINR(analysis.bench.bankFdValue)}
+                  {horizonYears} {horizonYears === 1 ? 'Year' : 'Years'}
                 </p>
               </div>
             </div>
@@ -523,9 +523,6 @@ export function CreateStrategyPage() {
           <ProjectionGraph
             series={analysis.series}
             schemeName="Your Custom Strategy"
-            bankFdLabel={
-              analysis.bench.isSeniorFdRate ? 'Leading Bank FD (Senior)' : 'Leading Bank FD'
-            }
             isIllustrative={analysis.insuranceTotalSumAssured > 0}
           />
         </div>

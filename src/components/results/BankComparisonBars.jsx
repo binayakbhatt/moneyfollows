@@ -1,8 +1,7 @@
 /**
- * Smart Peer & Post-Tax Comparison Bar Chart.
- * Compares each plan against its true category-matched peer and sovereign reality benchmark
- * (instead of only a generic Bank FD), with live Tax Slab (0% / 10% / 20% / 30%) and
- * CPI Inflation (5.7%) toggles plus DICGC ₹5L safety disclosure.
+ * Post-Tax & Inflation Impact Breakdown for the selected plan.
+ * Shows only the user's own Total Invested vs. Projected Plan Value across
+ * selectable Income Tax Slabs (0% / 10% / 20% / 30%) and optional 5.7% CPI adjustment.
  */
 import { useState } from 'react';
 import { AlertTriangle, ShieldCheck } from 'lucide-react';
@@ -11,35 +10,21 @@ import { formatINR, formatPercent } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 
 const TAX_SLABS = [
-  { value: 0, label: '0% (Pre-Tax)' },
+  { value: 0, label: '0%' },
   { value: 10, label: '10%' },
   { value: 20, label: '20%' },
   { value: 30, label: '30%' },
 ];
 
 export function BankComparisonBars({ plan }) {
-  const { benchmarks, smartBenchmarks, finalMaturityValue, totalInvested, horizonMonths } = plan;
+  const { smartBenchmarks, finalMaturityValue, totalInvested, horizonMonths } = plan;
   const [taxSlab, setTaxSlab] = useState(0);
   const [adjustInflation, setAdjustInflation] = useState(false);
 
-  if (!benchmarks) return null;
+  if (!finalMaturityValue && !totalInvested) return null;
 
   const cpiRate = smartBenchmarks?.cpiRate || DEFAULT_CPI_INFLATION_RATE;
   const isPlanTaxFree = Boolean(smartBenchmarks?.isPlanTaxFree || plan.taxFlags?.eee);
-
-  const primaryPeer = smartBenchmarks?.primary || {
-    label: benchmarks.isSeniorFdRate ? 'Leading Bank FD (Senior)' : 'Leading Bank FD',
-    rate: benchmarks.bankFdRate,
-    taxable: true,
-    value: benchmarks.bankFdValue,
-  };
-
-  const secondaryPeer = smartBenchmarks?.secondary || {
-    label: 'Bank Savings Account',
-    rate: benchmarks.bankSavingsRate,
-    taxable: true,
-    value: benchmarks.bankSavingsValue,
-  };
 
   const schemeAdj = applyTaxAndInflation(finalMaturityValue, totalInvested, horizonMonths, {
     isTaxFree: isPlanTaxFree,
@@ -48,79 +33,46 @@ export function BankComparisonBars({ plan }) {
     cpiRate,
   });
 
-  const primaryAdj = applyTaxAndInflation(primaryPeer.value, totalInvested, horizonMonths, {
-    isTaxFree: primaryPeer.taxable === false,
-    taxSlabPct: taxSlab,
-    adjustInflation,
-    cpiRate,
-  });
+  const investedDisplay = totalInvested || 0;
+  const maxVal = Math.max(schemeAdj.displayValue, investedDisplay, 1);
+  const netGain = schemeAdj.displayValue - investedDisplay;
 
-  const secondaryAdj = applyTaxAndInflation(secondaryPeer.value, totalInvested, horizonMonths, {
-    isTaxFree: secondaryPeer.taxable === false,
-    taxSlabPct: taxSlab,
-    adjustInflation,
-    cpiRate,
-  });
-
-  const maxVal = Math.max(
-    schemeAdj.displayValue,
-    primaryAdj.displayValue,
-    secondaryAdj.displayValue,
-    1
-  );
-
-  const schemeLabel = plan.title || 'Selected Scheme';
-  const deltaVsPrimary = schemeAdj.displayValue - primaryAdj.displayValue;
-  const deltaVsSecondary = schemeAdj.displayValue - secondaryAdj.displayValue;
-  const beatsPrimary = deltaVsPrimary > 0.5;
-  const beatsSecondary = deltaVsSecondary > 0.5;
-
-  const preTaxEquivalent =
-    isPlanTaxFree && taxSlab > 0 && plan.effectiveAnnualReturn > 0
-      ? plan.effectiveAnnualReturn / (1 - taxSlab / 100)
-      : null;
+  const schemeLabel = plan.title || 'Selected Plan';
+  const yieldSublabel =
+    plan.isStandaloneInsurance && plan.insuranceDetails?.bonusPer1000
+      ? `₹${plan.insuranceDetails.bonusPer1000}/₹1k SA bonus (illustrative)`
+      : taxSlab > 0
+        ? `${formatPercent(
+            isPlanTaxFree
+              ? plan.effectiveAnnualReturn
+              : plan.effectiveAnnualReturn * (1 - taxSlab / 100)
+          )} post-tax`
+        : `${formatPercent(plan.effectiveAnnualReturn)} eff.`;
 
   const rows = [
     {
+      key: 'invested',
+      label: 'Total You Put In',
+      badge: null,
+      sublabel: 'Your principal deposits',
+      value: investedDisplay,
+      pct: Math.max(8, (investedDisplay / maxVal) * 100),
+      barClass: 'bg-[#94A8A2]',
+      valueClass: 'text-[#3D5C56]',
+    },
+    {
       key: 'scheme',
       label: schemeLabel,
-      badge: isPlanTaxFree ? (plan.isStandaloneInsurance ? 'Sec 10(10D)*' : 'EEE Tax-Free') : null,
-      sublabel:
-        plan.isStandaloneInsurance && plan.insuranceDetails?.bonusPer1000
-          ? `₹${plan.insuranceDetails.bonusPer1000}/₹1k SA bonus (illustrative)`
-          : taxSlab > 0
-            ? `${formatPercent(isPlanTaxFree ? plan.effectiveAnnualReturn : plan.effectiveAnnualReturn * (1 - taxSlab / 100))} post-tax`
-            : `${formatPercent(plan.effectiveAnnualReturn)} eff.`,
+      badge: isPlanTaxFree
+        ? plan.isStandaloneInsurance
+          ? 'Sec 10(10D)*'
+          : 'EEE Tax-Free'
+        : null,
+      sublabel: yieldSublabel,
       value: schemeAdj.displayValue,
       pct: Math.max(8, (schemeAdj.displayValue / maxVal) * 100),
       barClass: 'bg-[#0B3B34]',
       valueClass: 'text-[#0B3B34]',
-    },
-    {
-      key: 'primary',
-      label: primaryPeer.label,
-      badge: 'Primary Peer',
-      sublabel:
-        taxSlab > 0 && primaryPeer.taxable !== false
-          ? `${formatPercent(primaryPeer.rate)} pre-tax → ${formatPercent(primaryPeer.rate * (1 - taxSlab / 100))} post-tax`
-          : `${formatPercent(primaryPeer.rate)} p.a.`,
-      value: primaryAdj.displayValue,
-      pct: Math.max(8, (primaryAdj.displayValue / maxVal) * 100),
-      barClass: 'bg-[#F2B134]',
-      valueClass: 'text-[#8A5A00]',
-    },
-    {
-      key: 'secondary',
-      label: secondaryPeer.label,
-      badge: 'Market / Sovereign Peer',
-      sublabel:
-        taxSlab > 0 && secondaryPeer.taxable !== false
-          ? `${formatPercent(secondaryPeer.rate)} pre-tax → ${formatPercent(secondaryPeer.rate * (1 - taxSlab / 100))} post-tax`
-          : `${formatPercent(secondaryPeer.rate)} p.a.`,
-      value: secondaryAdj.displayValue,
-      pct: Math.max(8, (secondaryAdj.displayValue / maxVal) * 100),
-      barClass: 'bg-[#6F8F87]',
-      valueClass: 'text-[#3D5C56]',
     },
   ];
 
@@ -129,11 +81,11 @@ export function BankComparisonBars({ plan }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#0B3B34]">
-            True Peer Benchmark Comparison
+            Post-Tax &amp; Inflation Check
           </h4>
           <p className="mt-0.5 text-[11px] text-[#3D5C56]">
-            Government-backed National Small Savings (openable via Post Offices &amp; designated banks where eligible) vs. commercial bank FDs &amp; market peers
-            {adjustInflation ? ` (in today’s ₹ at ${cpiRate}% CPI)` : ''}.
+            See your projected return after income tax
+            {adjustInflation ? ` and ${cpiRate}% annual inflation (in today’s ₹)` : ''}.
           </p>
         </div>
 
@@ -150,13 +102,13 @@ export function BankComparisonBars({ plan }) {
                 type="button"
                 onClick={() => setTaxSlab(s.value)}
                 className={cn(
-                  'rounded-lg px-2 py-1 font-bold transition-colors cursor-pointer',
+                  'cursor-pointer rounded-lg px-2 py-1 font-bold transition-colors',
                   taxSlab === s.value
                     ? 'bg-[#0B3B34] text-[#FAF7EE]'
                     : 'text-[#3D5C56] hover:bg-[#FAF7EE]'
                 )}
               >
-                {s.value === 0 ? '0%' : `${s.value}%`}
+                {s.label}
               </button>
             ))}
           </div>
@@ -166,7 +118,7 @@ export function BankComparisonBars({ plan }) {
             onClick={() => setAdjustInflation((prev) => !prev)}
             aria-pressed={adjustInflation}
             className={cn(
-              'rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer',
+              'cursor-pointer rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition-colors',
               adjustInflation
                 ? 'border-[#0F766E] bg-[#EDF6F3] text-[#0B3B34]'
                 : 'border-[#E5DFCE] bg-white text-[#3D5C56] hover:bg-[#FAF7EE]'
@@ -205,46 +157,24 @@ export function BankComparisonBars({ plan }) {
       </div>
 
       <div className="space-y-2 rounded-xl border border-[#E5DFCE] bg-white px-3.5 py-3 text-xs leading-relaxed text-[#3D5C56]">
-        {beatsPrimary ? (
-          <p>
-            <strong className="text-[#0B3B34]">
-              +{formatINR(deltaVsPrimary)} ahead of {primaryPeer.label}
-            </strong>
-            {beatsSecondary
-              ? ` (and +${formatINR(deltaVsSecondary)} ahead of ${secondaryPeer.label})`
-              : ` (trails ${secondaryPeer.label} by ${formatINR(Math.abs(deltaVsSecondary))})`}
-            {taxSlab > 0 ? ` at the ${taxSlab}% tax slab.` : ' pre-tax.'}
-            {preTaxEquivalent && (
-              <span className="ml-1 font-bold text-[#0F766E]">
-                Because this scheme is tax-exempt, it equals a {formatPercent(preTaxEquivalent)}{' '}
-                pre-tax Bank FD in the {taxSlab}% slab.
-              </span>
-            )}
-          </p>
-        ) : (
-          <p>
-            <strong className="text-amber-800">
-              Trails {primaryPeer.label} by {formatINR(Math.abs(deltaVsPrimary))}
-            </strong>
-            {taxSlab > 0 ? ` at the ${taxSlab}% tax slab` : ''} — evaluate whether sovereign
-            safety, liquidity, or scheme-specific rules justify the lower headline return.
-          </p>
-        )}
-
-        {smartBenchmarks?.verdict && (
-          <p className="text-[11px] text-[#3D5C56]">
-            <strong className="text-[#0B3B34]">Candid Assessment:</strong> {smartBenchmarks.verdict}{' '}
-            {smartBenchmarks.caveat}
-          </p>
-        )}
+        <p>
+          <strong className="text-[#0B3B34]">
+            Estimated Net Gain: {netGain >= 0 ? `+${formatINR(netGain)}` : formatINR(netGain)}
+          </strong>
+          {taxSlab > 0
+            ? isPlanTaxFree
+              ? ` — 100% tax-exempt (EEE), so zero tax is deducted even in the ${taxSlab}% slab.`
+              : ` after ${taxSlab}% income tax on interest.`
+            : ' (pre-tax projection).'}
+        </p>
 
         {taxSlab >= 20 && !isPlanTaxFree && !schemeAdj.beatsInflation && (
           <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-950">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
             <span>
-              <strong>Inflation Reality Check:</strong> In the {taxSlab}% tax slab, this taxable
-              return drops below the {cpiRate}% CPI inflation floor. Consider filling tax-free
-              buckets (PPF / SSA) first or comparing Arbitrage Funds for short horizons.
+              <strong>Inflation Check:</strong> In the {taxSlab}% tax slab, this taxable post-tax
+              return falls below {cpiRate}% CPI inflation. Consider utilizing tax-free schemes
+              (PPF / SSA) where eligible.
             </span>
           </div>
         )}
@@ -254,10 +184,9 @@ export function BankComparisonBars({ plan }) {
         <div className="flex items-start gap-2 rounded-xl border border-[#0F766E]/25 bg-[#EDF6F3] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#0B3B34]">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" aria-hidden="true" />
           <p>
-            <strong>Safety Cap Note:</strong> Bank FDs are insured by DICGC only up to{' '}
-            <strong>₹5,00,000</strong> per depositor per bank (principal + interest combined).
-            National Small Savings Schemes carry a <strong>100% Government of India Sovereign Guarantee</strong>{' '}
-            with no insurance cap.
+            <strong>Sovereign Backing:</strong> National Small Savings Schemes carry a{' '}
+            <strong>100% Government of India Sovereign Guarantee</strong> across the entire
+            permitted deposit balance.
           </p>
         </div>
       )}

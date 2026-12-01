@@ -1,6 +1,6 @@
 /**
  * Responsive, zero-dependency interactive SVG year-by-year growth projection graph.
- * Compares the selected scheme/plan against Leading Bank FD, Bank Savings, and Invested Principal.
+ * Plots only the selected scheme/plan value against cumulative invested principal.
  * Supports pointer hover and keyboard/click year selection with Indian ₹ formatting.
  */
 import { useState } from 'react';
@@ -9,9 +9,7 @@ import { formatCompactINR, formatINR } from '@/lib/formatters';
 
 export function ProjectionGraph({
   series = [],
-  schemeName = 'Selected Scheme',
-  bankFdLabel = 'Leading Bank FD',
-  secondaryLabel = 'Bank Savings',
+  schemeName = 'Selected Plan',
   isIllustrative = false,
 }) {
   const [selectedIndex, setSelectedIndex] = useState(null);
@@ -23,6 +21,7 @@ export function ProjectionGraph({
       ? selectedIndex
       : series.length - 1;
   const activePoint = series[activeIdx];
+  const activeGain = Math.max(0, (activePoint.schemeValue || 0) - (activePoint.invested || 0));
 
   // SVG coordinate system
   const width = 640;
@@ -34,15 +33,8 @@ export function ProjectionGraph({
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
-  const getPrimaryVal = (p) =>
-    p.primaryBenchmarkValue !== undefined ? p.primaryBenchmarkValue : p.bankFdValue || 0;
-  const getSecondaryVal = (p) =>
-    p.secondaryBenchmarkValue !== undefined ? p.secondaryBenchmarkValue : p.bankSavingsValue || 0;
-
   const maxY = Math.max(
-    ...series.map((p) =>
-      Math.max(p.schemeValue || 0, getPrimaryVal(p), getSecondaryVal(p), p.invested || 0)
-    ),
+    ...series.map((p) => Math.max(p.schemeValue || 0, p.invested || 0)),
     1
   );
   // Add 8% headroom on Y-axis
@@ -56,14 +48,7 @@ export function ProjectionGraph({
       .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yAt(pt[key]).toFixed(1)}`)
       .join(' ');
 
-  const buildFnPath = (getter) =>
-    series
-      .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yAt(getter(pt)).toFixed(1)}`)
-      .join(' ');
-
   const schemePath = buildPath('schemeValue');
-  const fdPath = buildFnPath(getPrimaryVal);
-  const savingsPath = buildFnPath(getSecondaryVal);
   const investedPath = buildPath('invested');
 
   const areaPath = `${schemePath} L ${xAt(series.length - 1).toFixed(1)} ${(
@@ -96,15 +81,11 @@ export function ProjectionGraph({
         <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-[#3D5C56]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#0B3B34]" aria-hidden="true" />
-            <span className="max-w-[180px] truncate">{schemeName}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#F2B134]" aria-hidden="true" />
-            <span>{bankFdLabel}</span>
+            <span className="max-w-[220px] truncate">{schemeName}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#94A8A2]" aria-hidden="true" />
-            <span>{secondaryLabel}</span>
+            <span>Total Invested</span>
           </span>
         </div>
       </div>
@@ -113,34 +94,34 @@ export function ProjectionGraph({
       <div className="mb-3 grid grid-cols-2 gap-2 rounded-xl bg-[#FAF7EE] p-2.5 text-xs sm:grid-cols-4">
         <div>
           <span className="block text-[10px] font-bold uppercase tracking-wider text-[#3D5C56]">
-            {activePoint.year === 0 ? 'Initial' : `End of Year ${activePoint.year}`}
+            Timeline
           </span>
-          <span className="font-extrabold tabular-nums text-[#0B3B34]">
-            Invested: {formatINR(activePoint.invested)}
+          <span className="font-extrabold text-[#0B3B34]">
+            {activePoint.year === 0 ? 'Start (Year 0)' : `End of Year ${activePoint.year}`}
+          </span>
+        </div>
+        <div>
+          <span className="block text-[10px] font-bold uppercase tracking-wider text-[#3D5C56]">
+            Total Invested
+          </span>
+          <span className="font-extrabold tabular-nums text-[#3D5C56]">
+            {formatINR(activePoint.invested)}
           </span>
         </div>
         <div>
           <span className="block truncate text-[10px] font-bold uppercase tracking-wider text-[#0B3B34]">
-            {schemeName}
+            Projected Value
           </span>
           <span className="font-extrabold tabular-nums text-[#0B3B34]">
             {formatINR(activePoint.schemeValue)}
           </span>
         </div>
         <div>
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8A5A00]">
-            {bankFdLabel}
+          <span className="block text-[10px] font-bold uppercase tracking-wider text-[#0F766E]">
+            Estimated Growth
           </span>
-          <span className="font-extrabold tabular-nums text-[#8A5A00]">
-            {formatINR(getPrimaryVal(activePoint))}
-          </span>
-        </div>
-        <div>
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-[#3D5C56]">
-            {secondaryLabel}
-          </span>
-          <span className="font-extrabold tabular-nums text-[#3D5C56]">
-            {formatINR(getSecondaryVal(activePoint))}
+          <span className="font-extrabold tabular-nums text-[#0F766E]">
+            +{formatINR(activeGain)}
           </span>
         </div>
       </div>
@@ -150,7 +131,7 @@ export function ProjectionGraph({
         <svg
           viewBox={`0 0 ${width} ${height}`}
           role="img"
-          aria-label={`Year-by-year growth projection comparing ${schemeName} against ${bankFdLabel} and ${secondaryLabel}`}
+          aria-label={`Year-by-year growth projection for ${schemeName} showing total invested vs projected value`}
           className="h-auto w-full min-w-[320px] select-none"
           onMouseLeave={() => setSelectedIndex(null)}
         >
@@ -190,22 +171,10 @@ export function ProjectionGraph({
           <path
             d={investedPath}
             fill="none"
-            stroke="#CBD5E1"
-            strokeWidth="1.5"
-            strokeDasharray="3 3"
-          />
-
-          {/* Bank Savings Curve */}
-          <path
-            d={savingsPath}
-            fill="none"
             stroke="#94A8A2"
             strokeWidth="2"
             strokeDasharray="5 4"
           />
-
-          {/* Leading Bank FD Curve */}
-          <path d={fdPath} fill="none" stroke="#F2B134" strokeWidth="2.5" />
 
           {/* Selected Scheme Curve */}
           <path d={schemePath} fill="none" stroke="#0B3B34" strokeWidth="3" />
@@ -223,17 +192,9 @@ export function ProjectionGraph({
           />
           <circle
             cx={xAt(activeIdx)}
-            cy={yAt(getSecondaryVal(activePoint))}
+            cy={yAt(activePoint.invested)}
             r="3.5"
             fill="#94A8A2"
-            stroke="#ffffff"
-            strokeWidth="1.5"
-          />
-          <circle
-            cx={xAt(activeIdx)}
-            cy={yAt(getPrimaryVal(activePoint))}
-            r="4"
-            fill="#F2B134"
             stroke="#ffffff"
             strokeWidth="1.5"
           />

@@ -17,7 +17,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { buildSchemeProjectionSeries, effectiveAnnualRate, getBenchmarkProfile } from '@/engine';
+import { buildSchemeProjectionSeries, effectiveAnnualRate } from '@/engine';
 import { getSchemeWhereToOpen } from '@/data/lifeEventNames';
 import { ProjectionGraph } from '@/components/results/ProjectionGraph';
 import { formatINR, formatPercent, formatTenure } from '@/lib/formatters';
@@ -376,43 +376,7 @@ export function SchemeDetailModal({ scheme, settings, onClose }) {
             </div>
           )}
 
-          {/* True Peer Benchmark & Candid Assessment */}
-          {peerProfile && (
-            <div className="space-y-2.5 rounded-2xl border border-[#0B3B34]/20 bg-[#EDF6F3]/75 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#0B3B34]">
-                  True Peer Benchmark &amp; Candid Verdict
-                </p>
-                <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#0F766E] ring-1 ring-[#0F766E]/20">
-                  vs. {peerProfile.primary.label} ({peerProfile.primary.rate}%)
-                </span>
-              </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <div className="rounded-xl bg-white p-2.5 text-xs">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#5A756E]">
-                    Primary Peer Benchmark
-                  </p>
-                  <p className="mt-0.5 font-extrabold text-[#0B3B34]">
-                    {peerProfile.primary.label} (~{peerProfile.primary.rate}% p.a.)
-                  </p>
-                </div>
-                <div className="rounded-xl bg-white p-2.5 text-xs">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#5A756E]">
-                    Secondary Reality Benchmark
-                  </p>
-                  <p className="mt-0.5 font-extrabold text-[#0B3B34]">
-                    {peerProfile.secondary.label} (~{peerProfile.secondary.rate}% p.a.)
-                  </p>
-                </div>
-              </div>
-              <p className="text-xs leading-relaxed text-[#0B3B34]">
-                <strong>Verdict:</strong> {peerProfile.verdict}
-              </p>
-              <p className="text-[11px] leading-relaxed text-[#3D5C56]">
-                <strong>Watch Out:</strong> {peerProfile.caveat}
-              </p>
-            </div>
-          )}
+
 
           {/* Loan & Premature Closure Boxes */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

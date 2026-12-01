@@ -396,19 +396,14 @@ export function PlanDetailBody({ plan }) {
           </p>
         </div>
       )}
-      <h3 className="pt-1 text-base font-extrabold text-[#0B3B34]">How it compares with a bank</h3>
-      {/* Bank Comparison Bars */}
+      <h3 className="pt-1 text-base font-extrabold text-[#0B3B34]">Growth &amp; Post-Tax Projection</h3>
+      {/* Post-Tax & Inflation Breakdown */}
       <BankComparisonBars plan={plan} />
 
       {/* Year-by-Year Growth Projection Graph */}
       <ProjectionGraph
         series={projectionSeries}
         schemeName={plan.title}
-        bankFdLabel={
-          plan.smartBenchmarks?.primary?.label ||
-          (plan.benchmarks?.isSeniorFdRate ? 'Leading Bank FD (Senior)' : 'Leading Bank FD')
-        }
-        secondaryLabel={plan.smartBenchmarks?.secondary?.label || 'Bank Savings'}
         isIllustrative={Boolean(plan.hasIllustrativeBonus)}
       />
 
