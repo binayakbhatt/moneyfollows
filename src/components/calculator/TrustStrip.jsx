@@ -1,54 +1,54 @@
 /**
  * Four compliance-safe trust highlight cards displayed below the calculator form.
- * Obeys Indian financial disclosure standards: benchmark comparisons are strictly conditional,
- * and tax/sovereign statements cite exact statutory scope without blanket claims.
+ * Uses matched PSU & Private Bank peer comparisons (never a hardcoded 6.05% FD number).
  */
 import { ShieldCheck, Lock, FileCheck2, TrendingUp } from 'lucide-react';
-import { formatPercent } from '@/lib/formatters';
 
-export function TrustStrip({ settings, topPlan, hasSubmitted }) {
-  const bankFdRate = settings?.bank_fd_general_rate ?? 6.05;
-  const beatsBankFd = Boolean(hasSubmitted && topPlan?.benchmarks?.beatsBankFd);
+export function TrustStrip({ topPlan, hasSubmitted }) {
+  const primaryPeer = topPlan?.smartBenchmarks?.primary;
+  const beatsPeer = Boolean(
+    hasSubmitted &&
+      primaryPeer &&
+      (topPlan?.finalMaturityValue || 0) > (primaryPeer.value || 0)
+  );
 
   const fourthCard = hasSubmitted
-    ? beatsBankFd
+    ? beatsPeer
       ? {
-          title: 'Higher Than Bank FD Benchmark',
-          subtitle: `${formatPercent(topPlan.effectiveAnnualReturn)} vs. ${formatPercent(
-            topPlan.benchmarks.bankFdRate
-          )} Bank FD benchmark`,
+          title: 'Ahead of Bank Peer',
+          subtitle: `Outperforms ${primaryPeer.label} over the same time frame`,
           highlight: true,
         }
       : {
-          title: 'Transparent FD Benchmark',
-          subtitle: `Compared fairly against ${formatPercent(
-            topPlan?.benchmarks?.bankFdRate ?? bankFdRate
-          )} Bank FD`,
+          title: 'Fair Bank Comparison',
+          subtitle: primaryPeer
+            ? `Checked fairly against ${primaryPeer.label}`
+            : 'Checked fairly against PSU & Private Bank rates',
           highlight: false,
         }
     : {
-        title: `Compared vs. ${formatPercent(bankFdRate)} Bank FD`,
-        subtitle: 'Apples-to-apples check across identical horizons',
+        title: 'PSU & Private Bank Check',
+        subtitle: 'Every plan compared fairly against leading bank rates',
         highlight: false,
       };
 
   const items = [
     {
       icon: ShieldCheck,
-      title: 'National Small Savings',
+      title: 'Govt.-Backed Safety',
       subtitle: 'Backed by Govt. of India small savings rules',
       highlight: false,
     },
     {
       icon: Lock,
-      title: 'Non-Market Linked',
+      title: 'Zero Market Risk',
       subtitle: 'No stock market ups and downs; rates set by Ministry of Finance',
       highlight: false,
     },
     {
       icon: FileCheck2,
-      title: '80C & EEE Provisions',
-      subtitle: 'Tax-saving options available; check your tax regime',
+      title: 'Tax-Saving Options',
+      subtitle: 'Includes 80C & tax-free EEE schemes where eligible',
       highlight: false,
     },
     {

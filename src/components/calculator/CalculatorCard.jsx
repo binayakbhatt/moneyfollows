@@ -3,6 +3,7 @@
  * and rupee gold (#F2B134) brand palette.
  * Strictly UI-only: reads and updates user inputs via Zustand (usePlannerStore).
  */
+import { useEffect, useState } from 'react';
 import { ArrowRight, Calendar, Clock, Sparkles, UserCheck, Baby } from 'lucide-react';
 import { usePlannerStore } from '@/store/usePlannerStore';
 import { AMOUNT_LIMITS, HORIZON_LIMITS, CHILD_OPTIONS, PRIMARY_GOALS } from '@/config/limits';
@@ -35,9 +36,40 @@ export function CalculatorCard({ profiles = [], onSubmit }) {
   const age = calculateCompletedAge(dob);
   const isInvalidAge = age === null || age < 18;
 
+  const [amountDraft, setAmountDraft] = useState(String(activeAmount));
+
+  useEffect(() => {
+    setAmountDraft(String(activeAmount));
+  }, [activeAmount, mode]);
+
+  const handleAmountChange = (raw) => {
+    const cleaned = raw.replace(/[^0-9]/g, '');
+    setAmountDraft(cleaned);
+    if (cleaned === '') return;
+    const parsed = Number(cleaned);
+    if (Number.isFinite(parsed) && parsed >= limits.min) {
+      setAmount(parsed);
+    }
+  };
+
+  const commitAmountDraft = () => {
+    const parsed = Number(amountDraft);
+    if (!amountDraft || !Number.isFinite(parsed) || parsed < limits.min) {
+      setAmount(limits.min);
+      setAmountDraft(String(limits.min));
+      return;
+    }
+    const clamped = Math.min(limits.max, Math.round(parsed));
+    setAmount(clamped);
+    setAmountDraft(String(clamped));
+  };
+
+  const displayAmountNumber = amountDraft === '' ? 0 : Number(amountDraft);
+
   const handleFormSubmit = (event) => {
     event.preventDefault();
     if (isInvalidAge) return;
+    commitAmountDraft();
     onSubmit?.();
   };
 
@@ -102,7 +134,7 @@ export function CalculatorCard({ profiles = [], onSubmit }) {
               className="rounded-full border border-[#F2B134]/40 bg-[#FEF6E4] px-2.5 py-0.5 text-xs font-extrabold text-[#0B3B34]"
               aria-live="polite"
             >
-              {formatINR(activeAmount)}
+              {formatINR(displayAmountNumber)}
               {mode === 'monthly' ? '/mo' : ''}
             </span>
           </div>
@@ -116,13 +148,12 @@ export function CalculatorCard({ profiles = [], onSubmit }) {
             </span>
             <input
               id="amount-input"
-              type="number"
+              type="text"
               inputMode="numeric"
-              min={limits.min}
-              max={limits.max}
-              step={limits.step}
-              value={activeAmount}
-              onChange={(e) => setAmount(e.target.value)}
+              placeholder="0"
+              value={amountDraft}
+              onChange={(e) => handleAmountChange(e.target.value)}
+              onBlur={commitAmountDraft}
               className="w-full rounded-2xl border border-[#E5DFCE] bg-[#FAF7EE]/70 py-3 pl-9 pr-4 text-lg font-extrabold text-[#0B3B34] transition-colors focus:border-[#0B3B34] focus:bg-white focus:outline-none"
             />
           </div>
@@ -134,7 +165,7 @@ export function CalculatorCard({ profiles = [], onSubmit }) {
                 <button
                   key={chip.label}
                   type="button"
-                  onClick={() => setAmount(chip.value)}
+                  onClick={() => { setAmount(chip.value); setAmountDraft(String(chip.value)); }}
                   className={cn(
                     'rounded-xl border px-2 py-2 text-xs font-bold transition-all cursor-pointer',
                     selected

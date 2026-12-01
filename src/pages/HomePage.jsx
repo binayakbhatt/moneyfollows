@@ -10,7 +10,7 @@ import { useCatalog } from '@/hooks/useCatalog';
 import { useCustomStrategies } from '@/hooks/useCustomStrategies';
 import { usePlannerStore } from '@/store/usePlannerStore';
 import { evaluatePlanner } from '@/engine';
-import { calculateCompletedAge, formatPercent } from '@/lib/formatters';
+import { calculateCompletedAge } from '@/lib/formatters';
 import { getAmountBucket, trackEvent } from '@/lib/analytics';
 import { SeoHead } from '@/components/seo/SeoHead';
 import { BrandMark } from '@/components/brand/BrandLogo';
@@ -156,14 +156,13 @@ export function HomePage() {
           </div>
 
           <h1 className="text-3xl font-extrabold tracking-tight text-[#FAF7EE] sm:text-5xl">
-            Compare low-interest bank accounts against{' '}
-            <span className="text-[#F2B134]">National Small Savings Schemes.</span>
+            Make Your Safe Savings Work Harder —{' '}
+            <span className="text-[#F2B134]">Without Stock Market Risk.</span>
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#CFE0DA] sm:text-base">
-            Most bank savings accounts pay around {formatPercent(settings.bank_savings_rate)} a year.
-            See which Government-backed National Small Savings Schemes and smart combinations fit your
-            age, goal, and time frame in 10 seconds.
+            Pick your life goal — a first car, college fees, or parents’ monthly pension — and see
+            the exact Government-backed savings plan that fits your budget in 10 seconds.
           </p>
 
           <div className="mt-5 inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-[#F2B134]/95">

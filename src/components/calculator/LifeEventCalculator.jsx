@@ -3,6 +3,7 @@
  * Keeps everything on one screen: pick a tab -> tap your household goal ->
  * fill only 2–3 tailored inputs -> click CTA to run the full calculation engine.
  */
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -100,11 +101,65 @@ export function LifeEventCalculator({ profiles = [], onSubmit }) {
   const showProfile = activeGoal.fields.includes('profile');
   const showLoanContext = activeGoal.fields.includes('loanContext');
 
+  // Local text state so users can backspace completely to empty / 0 before typing their desired amount
+  const [amountDraft, setAmountDraft] = useState(String(activeAmount));
+  const [ageDraft, setAgeDraft] = useState(String(age));
+
+  useEffect(() => {
+    setAmountDraft(String(activeAmount));
+  }, [activeAmount, mode, activeGoalId]);
+
+  useEffect(() => {
+    setAgeDraft(String(age));
+  }, [age, activeGoalId]);
+
+  const handleAmountChange = (raw) => {
+    const cleaned = raw.replace(/[^0-9]/g, '');
+    setAmountDraft(cleaned);
+    if (cleaned === '') return;
+    const parsed = Number(cleaned);
+    if (Number.isFinite(parsed) && parsed >= limits.min) {
+      setAmount(parsed);
+    }
+  };
+
+  const commitAmountDraft = () => {
+    const parsed = Number(amountDraft);
+    if (!amountDraft || !Number.isFinite(parsed) || parsed < limits.min) {
+      setAmount(limits.min);
+      setAmountDraft(String(limits.min));
+      return;
+    }
+    const clamped = Math.min(limits.max, Math.round(parsed));
+    setAmount(clamped);
+    setAmountDraft(String(clamped));
+  };
+
+  const handleAgeChange = (raw) => {
+    const cleaned = raw.replace(/[^0-9]/g, '').slice(0, 2);
+    setAgeDraft(cleaned);
+    const parsed = Number(cleaned);
+    if (cleaned !== '' && Number.isFinite(parsed) && parsed >= 18 && parsed <= 85) {
+      setAgeNumeric(parsed);
+    }
+  };
+
+  const commitAgeDraft = () => {
+    const parsed = Number(ageDraft);
+    const safeAge = Number.isFinite(parsed) ? Math.min(85, Math.max(18, Math.round(parsed))) : 35;
+    setAgeNumeric(safeAge);
+    setAgeDraft(String(safeAge));
+  };
+
+  const displayAmountNumber = amountDraft === '' ? 0 : Number(amountDraft);
+
   const postTaxDepositYield = 7.5 * (1 - loanTaxSlab / 100);
   const prepaySavesMore = loanRate > postTaxDepositYield + 0.5;
 
   const handleFormSubmit = (event) => {
     event.preventDefault();
+    commitAmountDraft();
+    commitAgeDraft();
     onSubmit?.();
   };
 
@@ -264,7 +319,7 @@ export function LifeEventCalculator({ profiles = [], onSubmit }) {
                 {activeGoal.amountLabel}
               </label>
               <span className="rounded-full border border-[#F2B134]/50 bg-[#FEF6E4] px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-[#0B3B34]">
-                {formatINR(activeAmount)}
+                {formatINR(displayAmountNumber)}
                 {mode === 'monthly' ? '/mo' : ''}
               </span>
             </div>
@@ -276,12 +331,12 @@ export function LifeEventCalculator({ profiles = [], onSubmit }) {
                 </span>
                 <input
                   id="life-goal-amount"
-                  type="number"
-                  min={limits.min}
-                  max={limits.max}
-                  step={limits.step}
-                  value={activeAmount}
-                  onChange={(e) => setAmount(e.target.value)}
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="0"
+                  value={amountDraft}
+                  onChange={(e) => handleAmountChange(e.target.value)}
+                  onBlur={commitAmountDraft}
                   className="w-full rounded-xl border border-[#D8D0BC] bg-white py-2.5 pl-8 pr-4 text-sm font-extrabold tabular-nums text-[#0B3B34] focus:border-[#0B3B34] focus:outline-none"
                 />
               </div>
@@ -291,7 +346,7 @@ export function LifeEventCalculator({ profiles = [], onSubmit }) {
                   <button
                     key={chip.label}
                     type="button"
-                    onClick={() => setAmount(chip.value)}
+                    onClick={() => { setAmount(chip.value); setAmountDraft(String(chip.value)); }}
                     className={cn(
                       'cursor-pointer rounded-lg border px-2.5 py-2 text-xs font-bold transition-all',
                       activeAmount === chip.value
@@ -346,11 +401,12 @@ export function LifeEventCalculator({ profiles = [], onSubmit }) {
                   <div className="flex items-center gap-2">
                     <input
                       id="life-goal-age"
-                      type="number"
-                      min={18}
-                      max={85}
-                      value={age}
-                      onChange={(e) => setAgeNumeric(e.target.value)}
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="35"
+                      value={ageDraft}
+                      onChange={(e) => handleAgeChange(e.target.value)}
+                      onBlur={commitAgeDraft}
                       className="w-24 rounded-xl border border-[#D8D0BC] bg-white px-3 py-2 text-sm font-extrabold tabular-nums text-[#0B3B34]"
                     />
                     {activeGoal.id === 'medical_buffer' && (
@@ -517,7 +573,7 @@ export function LifeEventCalculator({ profiles = [], onSubmit }) {
           size="lg"
           className="w-full cursor-pointer rounded-2xl bg-[#0B3B34] py-6 text-base font-extrabold text-[#FAF7EE] shadow-lg shadow-[#0B3B34]/20 hover:bg-[#0F4A41]"
         >
-          <span>See Best Sovereign Plans for {activeGoal.title}</span>
+          <span>Make My Money Work</span>
           <ArrowRight className="ml-2 h-5 w-5 text-[#F2B134]" aria-hidden="true" />
         </Button>
       </div>
